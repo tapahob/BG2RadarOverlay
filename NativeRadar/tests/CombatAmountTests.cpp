@@ -11,7 +11,7 @@ template<class T> void setField(void* object, size_t offset, T value) {
 }
 
 struct Actor {
-    Byte sprite[0x600]{}, area[0x700]{}, game[0x6600]{};
+    Byte sprite[0x600]{}, area[0x700]{}, game[0x6630]{};
     Actor() {
         setField(sprite, 0x18, &area[0]);
         setField(area, 0x228, &game[0]);
@@ -192,8 +192,23 @@ int wmain(int argc, wchar_t** argv) {
         }
     }
     auto beforeBlock = events.cursor;
-    combatFeedback(&actor, 0x25, 0, actor.sprite, 0, -1, 0, nullptr);
+    Byte attacker[0x40]{};
+    setField(attacker, 0x38, Byte(255));
+    combatFeedback(attacker, 0x25, 0, actor.sprite, 0, -1, 0, nullptr);
     auto block = events.slots[beforeBlock % 128].event;
     require(events.cursor == beforeBlock + 1 && block.kind == WeaponIneffective && block.damage == 0 &&
         block.actor == 101, "weapon immunity publishes one numberless event at the victim");
+    setField(actor.game, 0x6618 + 5 * sizeof(int), 101);
+    setField(attacker, 0x38, Byte(200));
+    int forwarded = 0;
+    feedback = [](void*, unsigned id, int, int, int, unsigned, int, void* counter) {
+        require(id == 0x25, "forward weapon immunity feedback");
+        ++*static_cast<int*>(counter);
+    };
+    combatFeedback(attacker, 0x25, 0, actor.sprite, 0, -1, 0, &forwarded);
+    require(events.cursor == beforeBlock + 1 && forwarded == 1,
+        "hostile ineffective attack on a party member only forwards game feedback");
+    setField(attacker, 0x38, Byte(2));
+    combatFeedback(attacker, 0x25, 0, actor.sprite, 0, -1, 0, &forwarded);
+    require(events.cursor == beforeBlock + 2, "friendly ineffective attack still shows on a party member");
 }

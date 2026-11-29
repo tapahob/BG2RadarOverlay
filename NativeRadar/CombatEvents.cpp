@@ -33,13 +33,24 @@ template<class T> T field(const void* object, size_t offset) {
     return value;
 }
 
-void publish(void* sprite, Kind kind, int damage) {
+bool isPartyMember(const void* game, int actor) {
+    // CInfGame's six portrait IDs track party membership even under charm.
+    for (int slot = 0; slot < 6; ++slot)
+        if (field<int>(game, 0x6618 + slot * sizeof(int)) == actor) return true;
+    return false;
+}
+
+void publish(void* sprite, Kind kind, int damage, const void* attacker = nullptr) {
     auto stream = currentStream.load();
     if (!stream || !sprite) return;
     auto area = field<Byte*>(sprite, 0x18);
     if (!area) return;
     auto game = field<Byte*>(area, 0x228);
     if (!game) return;
+    int actor = field<int>(sprite, 0x48);
+    constexpr Byte hostileCutoff = 200; // EVILCUTOFF in EA.IDS
+    if (kind == WeaponIneffective && attacker && field<Byte>(attacker, 0x38) >= hostileCutoff &&
+        isPartyMember(game, actor)) return;
     auto visible = field<Byte>(game, 0x6590);
     if (visible >= 12 || field<void*>(game, 0x6598 + 8 * visible) != area) return;
     auto camera = area + 0x5C8;
@@ -54,7 +65,7 @@ void publish(void* sprite, Kind kind, int damage) {
     auto sequence = stream->cursor + 1;
     auto& slot = stream->slots[(sequence - 1) % 128];
     InterlockedExchange64(&slot.sequence, 0);
-    slot.event = {GetTickCount64(), field<int>(sprite, 0x48), kind, damage, x, y, 0};
+    slot.event = {GetTickCount64(), actor, kind, damage, x, y, 0};
     InterlockedExchange64(&slot.sequence, sequence);
     InterlockedExchange64(&stream->cursor, sequence);
 }
@@ -314,7 +325,7 @@ extern "C" void combatFeedback(void* attacker, unsigned id, int int1, void* vict
         int int3, unsigned ref1, int int4, void* stringIn) {
     if ((id == 1 || id == 0x52) && activeRoll && activeRoll->attacker == attacker && activeRoll->target == victim)
         activeRoll->backstab = true;
-    if (id == 0x25) publish(victim, WeaponIneffective, 0);
+    if (id == 0x25) publish(victim, WeaponIneffective, 0, attacker);
     feedback(attacker, id, int1, 0, int3, ref1, int4, stringIn);
 }
 
