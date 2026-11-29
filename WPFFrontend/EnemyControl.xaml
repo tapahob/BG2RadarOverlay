@@ -14,6 +14,7 @@
     <UserControl.Resources>
         <wpffrontend:BitmapToImageSourceConverter x:Key="BitmapToImageSourceConverter"/>
         <wpffrontend:InkIconConverter x:Key="InkIconConverter"/>
+        <wpffrontend:SpellRowsConverter x:Key="SpellRowsConverter"/>
         <wpffrontend:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
         <wpffrontend:PocketCountToSuffixConverter x:Key="PocketCountToSuffixConverter"/>
         <wpffrontend:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter"/>
@@ -336,23 +337,20 @@
                              has one) alongside its name instead of one long comma-joined string. -->
                         <DataTemplate DataType="{x:Type bg:SpellImmunityLine}">
                             <StackPanel Orientation="Vertical" HorizontalAlignment="Stretch">
-                                <!-- HorizontalAlignment="Stretch" + TextAlignment="Center" (rather than
-                                     HorizontalAlignment="Center", which shrinks the TextBlock to its own
-                                     text and can look off-center against the ItemsControl below it) so
-                                     the header spans the exact same width as the UniformGrid underneath
-                                     and centers within that, not within its own tight bounding box. -->
                                 <TextBlock Text="{Binding Label}" FontFamily="{DynamicResource FontFamily1}" FontSize="13" FontWeight="Bold" Foreground="Black"
                                            TextWrapping="Wrap" HorizontalAlignment="Stretch" TextAlignment="Center"/>
-                                <!-- Shared by spell immunities, feats and proficiencies. -->
-                                <ItemsControl ItemTemplate="{StaticResource IconAndName}" ItemsSource="{Binding Spells}" Margin="0,2,0,0">
-                                    <ItemsControl.ItemsPanel>
-                                        <ItemsPanelTemplate>
-                                            <UniformGrid Columns="3"/>
-                                        </ItemsPanelTemplate>
-                                    </ItemsControl.ItemsPanel>
-                                    <ItemsControl.ItemContainerStyle>
-                                        <Style TargetType="ContentPresenter"><Setter Property="Margin" Value="0,0,0,2"/></Style>
-                                    </ItemsControl.ItemContainerStyle>
+                                <ItemsControl ItemsSource="{Binding Spells, Converter={StaticResource SpellRowsConverter}}" Margin="0,2,0,0">
+                                    <ItemsControl.ItemTemplate>
+                                        <DataTemplate>
+                                            <ItemsControl ItemsSource="{Binding}" ItemTemplate="{StaticResource IconAndName}" Margin="0,0,0,2">
+                                                <ItemsControl.ItemsPanel>
+                                                    <ItemsPanelTemplate>
+                                                        <UniformGrid Rows="1" Columns="3"/>
+                                                    </ItemsPanelTemplate>
+                                                </ItemsControl.ItemsPanel>
+                                            </ItemsControl>
+                                        </DataTemplate>
+                                    </ItemsControl.ItemTemplate>
                                 </ItemsControl>
                             </StackPanel>
                         </DataTemplate>
