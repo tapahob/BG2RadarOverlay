@@ -27,11 +27,16 @@ public sealed class MiniBuffLayer : FrameworkElement
     internal Drawing Frame => frame;
     internal bool IsIconHovered { get; private set; }
 
-    internal void Paint(Rect viewport, IReadOnlyList<BGEntity> actors, bool showBuffs, Point? pointer, double scale)
+    internal void Paint(Rect viewport, IReadOnlyList<BGEntity> actors, bool showBuffs, bool showCasting, Point? pointer, double scale)
     {
         // Poll the simulation for spell changes separately from positioning the visible labels.
         long now = Environment.TickCount64;
-        if (Configuration.ShowCastingSpell && now >= nextSpellScan)
+        if (!showCasting)
+        {
+            castingSpells.Clear();
+            nextSpellScan = 0;
+        }
+        else if (now >= nextSpellScan)
         {
             nextSpellScan = now + 32;
             castingSpells.Clear();
@@ -43,7 +48,6 @@ public sealed class MiniBuffLayer : FrameworkElement
                     castingSpells[entity.Id] = spell;
             }
         }
-        if (!Configuration.ShowCastingSpell) castingSpells.Clear();
         if (!showBuffs && castingSpells.Count == 0)
         {
             IsIconHovered = false;

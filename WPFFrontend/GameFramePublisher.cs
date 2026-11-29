@@ -53,6 +53,7 @@ namespace WPFFrontend
         private GameHandCursor _gameHand;
         private IntPtr _desktopCursorBeforeBuff;
         private CombatEventReader _combatEvents;
+        private GameScreen _gameScreen;
         private volatile bool _hasCombatEvents;
         private readonly ActorProjection _combatProjection = new();
         private sealed class GamePress
@@ -84,6 +85,7 @@ namespace WPFFrontend
             stopGameFrames();
             _framePid = pid;
             _gameWindow = hwnd;
+            _gameScreen = new GameScreen(_processHacker.Proc);
             _combatEvents = new CombatEventReader(pid);
             _combatEvents.Poll(Environment.TickCount64, CombatLayer.Add);
             _hasCombatEvents = _combatEvents.Connected;
@@ -589,8 +591,9 @@ namespace WPFFrontend
             _hasCombatEvents = _combatEvents.Connected;
             bool foreground = WinApiBindings.WinAPIBindings.GetForegroundWindow() == _gameWindow;
             bool showBuffs = foreground && GetAsyncKeyState(0x12) < 0; // VK_MENU covers either Alt key.
+            bool showCasting = foreground && Configuration.ShowCastingSpell && _gameScreen.IsWorldActive();
             var viewport = Rect.Empty;
-            bool needsViewport = CombatLayer.HasEffects || showBuffs || (foreground && Configuration.ShowCastingSpell);
+            bool needsViewport = CombatLayer.HasEffects || showBuffs || showCasting;
             if (needsViewport && _insideGame)
                 viewport = new Rect(MainCanvas.RenderSize);
             else if (needsViewport && _gameWindow == WinApiBindings.WinAPIBindings.GetForegroundWindow()
@@ -602,7 +605,7 @@ namespace WPFFrontend
                         MainCanvas.PointFromScreen(new Point(origin.X + client.Right, origin.Y + client.Bottom)));
             }
             CombatLayer.Paint(viewport);
-            if (foreground && (Configuration.ShowCastingSpell || showBuffs) && !viewport.IsEmpty && viewport.Width > 0 && viewport.Height > 0)
+            if ((showCasting || showBuffs) && !viewport.IsEmpty && viewport.Width > 0 && viewport.Height > 0)
             {
                 Point? pointer = null;
                 if (showBuffs)
@@ -612,7 +615,7 @@ namespace WPFFrontend
                     if (viewport.Contains(local) && MainCanvas.InputHitTest(local) == null
                         && !isGameOptionsInput(cursor.X, cursor.Y)) pointer = local;
                 }
-                BuffLayer.Paint(viewport, _processHacker.OverheadActors, showBuffs, pointer, RadarPanelScale.ScaleX);
+                BuffLayer.Paint(viewport, _processHacker.OverheadActors, showBuffs, showCasting, pointer, RadarPanelScale.ScaleX);
             }
             else
                 BuffLayer.Clear();
