@@ -91,7 +91,11 @@ namespace BGOverlay
         public static bool ShowCombatText { get; set; } = true;
         public static bool ShowCastingSpell { get; set; } = true;
         public static bool HideEnemyCastingSpells { get; set; } = false;
+        private const int DefaultCombatScaleBonus = 30;
         public static int CombatTextScale { get; set; } = 40;
+        public static int CombatTextBackstabScaleBonus { get; set; } = DefaultCombatScaleBonus;
+        public static int CombatTextCritBackstabScaleBonus { get; set; } = DefaultCombatScaleBonus;
+        public static int CombatTextCriticalScaleBonus { get; set; } = DefaultCombatScaleBonus;
         public static int CombatTextSpeed { get; set; } = 100;
         public static int CombatTextPush { get; set; } = 50;
         public static CombatTrajectory CombatTextPath { get; set; } = CombatTrajectory.Up;
@@ -217,6 +221,9 @@ namespace BGOverlay
                 $"ShowCastingSpell={ShowCastingSpell}",
                 $"HideEnemyCastingSpells={HideEnemyCastingSpells}",
                 $"CombatTextScale={CombatTextScale}",
+                $"CombatTextBackstabScaleBonus={CombatTextBackstabScaleBonus}",
+                $"CombatTextCritBackstabScaleBonus={CombatTextCritBackstabScaleBonus}",
+                $"CombatTextCriticalScaleBonus={CombatTextCriticalScaleBonus}",
                 $"CombatTextSpeed={CombatTextSpeed}",
                 $"CombatTextPush={CombatTextPush}",
                 $"CombatTextPath={CombatTextPath}",
@@ -309,6 +316,9 @@ namespace BGOverlay
                 ShowCastingSpell = getProperty(nameof(ShowCastingSpell), "true").Equals("true");
                 HideEnemyCastingSpells = getProperty(nameof(HideEnemyCastingSpells), "false").Equals("true");
                 CombatTextScale = ReadPercent(nameof(CombatTextScale), 40, 1, 150);
+                CombatTextBackstabScaleBonus = ReadPercent(nameof(CombatTextBackstabScaleBonus), DefaultCombatScaleBonus, -99, 200);
+                CombatTextCritBackstabScaleBonus = ReadPercent(nameof(CombatTextCritBackstabScaleBonus), DefaultCombatScaleBonus, -99, 200);
+                CombatTextCriticalScaleBonus = ReadPercent(nameof(CombatTextCriticalScaleBonus), DefaultCombatScaleBonus, -99, 200);
                 CombatTextSpeed = ReadPercent(nameof(CombatTextSpeed), 100, 1, 200);
                 CombatTextPush = ReadPercent(nameof(CombatTextPush), 50, 0, 300);
                 CombatTextPath = ReadChoice(nameof(CombatTextPath), CombatTrajectory.Up);

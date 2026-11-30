@@ -59,9 +59,13 @@
                 <Setter.Value>
                     <ControlTemplate TargetType="ScrollBar">
                         <Grid Background="Transparent">
-                            <Image Source="{StaticResource Ink2}" Stretch="Fill" Opacity="0.38" Height="4">
-                                <Image.LayoutTransform><RotateTransform Angle="90"/></Image.LayoutTransform>
-                            </Image>
+                            <Rectangle Width="4" Opacity="0.38">
+                                <Rectangle.Fill>
+                                    <ImageBrush ImageSource="{StaticResource Ink2}">
+                                        <ImageBrush.RelativeTransform><RotateTransform Angle="90" CenterX="0.5" CenterY="0.5"/></ImageBrush.RelativeTransform>
+                                    </ImageBrush>
+                                </Rectangle.Fill>
+                            </Rectangle>
                             <Track x:Name="PART_Track" IsDirectionReversed="True" Orientation="Vertical">
                                 <Track.DecreaseRepeatButton>
                                     <RepeatButton Command="ScrollBar.PageUpCommand" Template="{StaticResource InkScrollButton}"/>
@@ -71,9 +75,13 @@
                                         <Thumb.Template>
                                             <ControlTemplate TargetType="Thumb">
                                                 <Grid Background="Transparent">
-                                                    <Image Source="{StaticResource Ink5}" Stretch="Fill" Height="12">
-                                                        <Image.LayoutTransform><RotateTransform Angle="90"/></Image.LayoutTransform>
-                                                    </Image>
+                                                    <Rectangle Width="12">
+                                                        <Rectangle.Fill>
+                                                            <ImageBrush ImageSource="{StaticResource Ink5}">
+                                                                <ImageBrush.RelativeTransform><RotateTransform Angle="90" CenterX="0.5" CenterY="0.5"/></ImageBrush.RelativeTransform>
+                                                            </ImageBrush>
+                                                        </Rectangle.Fill>
+                                                    </Rectangle>
                                                 </Grid>
                                             </ControlTemplate>
                                         </Thumb.Template>

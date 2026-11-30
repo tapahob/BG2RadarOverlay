@@ -59,6 +59,20 @@ namespace WPFFrontend
                 : width / 2;
             var left = x > width / 2 ? x - ActualWidth - 50 : x + 50;
             Canvas.SetLeft(this, Math.Clamp(left, 0, Math.Max(0, width - ActualWidth)));
+            SizeChanged += (_, _) => KeepInViewport();
+        }
+
+        internal void KeepInViewport()
+        {
+            if (!IsHitTestVisible || Parent is not Canvas canvas || canvas.ActualWidth <= 0 || canvas.ActualHeight <= 0) return;
+            // Dragging translates the card independently of its Canvas position.
+            var area = RenderTransform.TransformBounds(new Rect(RenderSize));
+            double left = double.IsNaN(Canvas.GetLeft(this)) ? 0 : Canvas.GetLeft(this);
+            double top = double.IsNaN(Canvas.GetTop(this)) ? 0 : Canvas.GetTop(this);
+            double x = Math.Clamp(left + area.X, 0, Math.Max(0, canvas.ActualWidth - area.Width));
+            double y = Math.Clamp(top + area.Y, 0, Math.Max(0, canvas.ActualHeight - area.Height));
+            if (x != left + area.X) Canvas.SetLeft(this, x - area.X);
+            if (y != top + area.Y) Canvas.SetTop(this, y - area.Y);
         }
 
         private void fetchWeaponEffects(BGEntity bgEntity)

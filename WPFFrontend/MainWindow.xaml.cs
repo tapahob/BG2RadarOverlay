@@ -58,7 +58,13 @@ namespace WPFFrontend
         public MainWindow()
         {
             InitializeComponent();
-            MainCanvas.SizeChanged += (_, _) => { SizeRadarControls(default); RestorePanelPositions(); };
+            MainCanvas.SizeChanged += (_, _) =>
+            {
+                SizeRadarControls(default);
+                RestorePanelPositions();
+                foreach (var card in MainCanvas.Children.OfType<EnemyControl>())
+                    card.KeepInViewport();
+            };
             StackPanel.SizeChanged += (_, _) => RestorePanelPositions();
             MinMaxBtn.SizeChanged += (_, _) => RestorePanelPositions();
             StackPanel.IsVisibleChanged += (_, _) => RestorePanelPositions();

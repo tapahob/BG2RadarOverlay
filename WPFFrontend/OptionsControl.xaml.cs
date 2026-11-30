@@ -127,6 +127,9 @@ namespace WPFFrontend
             ShowCastingSpell.Click += updateConfig;
             HideEnemyCastingSpells.Click += updateConfig;
             CombatScale.ValueChanged += updateConfig;
+            CombatBackstabScaleBonus.ValueChanged += updateConfig;
+            CombatCritBackstabScaleBonus.ValueChanged += updateConfig;
+            CombatCriticalScaleBonus.ValueChanged += updateConfig;
             CombatSpeed.ValueChanged += updateConfig;
             CombatPush.ValueChanged += updateConfig;
             CombatPath.SelectionChanged += updateConfig;
@@ -570,6 +573,9 @@ namespace WPFFrontend
             Configuration.ShowCastingSpell = ShowCastingSpell.IsChecked == true;
             Configuration.HideEnemyCastingSpells = HideEnemyCastingSpells.IsChecked == true;
             Configuration.CombatTextScale = (int)CombatScale.Value;
+            Configuration.CombatTextBackstabScaleBonus = (int)CombatBackstabScaleBonus.Value;
+            Configuration.CombatTextCritBackstabScaleBonus = (int)CombatCritBackstabScaleBonus.Value;
+            Configuration.CombatTextCriticalScaleBonus = (int)CombatCriticalScaleBonus.Value;
             Configuration.CombatTextSpeed = (int)CombatSpeed.Value;
             Configuration.CombatTextPush = (int)CombatPush.Value;
             if (CombatPath.SelectedValue is CombatTrajectory path) Configuration.CombatTextPath = path;
@@ -948,6 +954,9 @@ namespace WPFFrontend
                 ShowCastingSpell.IsChecked = Configuration.ShowCastingSpell;
                 HideEnemyCastingSpells.IsChecked = Configuration.HideEnemyCastingSpells;
                 CombatScale.Value = Configuration.CombatTextScale;
+                CombatBackstabScaleBonus.Value = Configuration.CombatTextBackstabScaleBonus;
+                CombatCritBackstabScaleBonus.Value = Configuration.CombatTextCritBackstabScaleBonus;
+                CombatCriticalScaleBonus.Value = Configuration.CombatTextCriticalScaleBonus;
                 CombatSpeed.Value = Configuration.CombatTextSpeed;
                 CombatPush.Value = Configuration.CombatTextPush;
                 CombatPath.SelectedValue = Configuration.CombatTextPath;
