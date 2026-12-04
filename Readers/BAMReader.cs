@@ -287,8 +287,8 @@ namespace BGOverlay.Readers
                         var frame = frames[frameIndex];
                         var bitmap = new Bitmap(frame);
                         result.Add(bitmap);
-                        if (IsFeatAtlas && frameIndexCount == 0)
-                            FeatIcons[cycleIndex] = bitmap;
+                        if (KeepCycleIcons && frameIndexCount == 0)
+                            CycleIcons[cycleIndex] = bitmap;
                         if (FileName == "CURSORS.BAM" && frameIndexCount == 0 &&
                             (cycleIndex == 0 || cycleIndex == 1 || cycleIndex == 44 || cycleIndex == 45))
                         {
@@ -333,7 +333,7 @@ namespace BGOverlay.Readers
             var images = handleBam(originalOffset, reader);
             this.Image = images[0];
             foreach (var image in images.Skip(1))
-                if (!FeatIcons.ContainsValue(image) && !CursorFrames.Values.Any(cursor => ReferenceEquals(cursor.Image, image))) image?.Dispose();
+                if (!CycleIcons.ContainsValue(image) && !CursorFrames.Values.Any(cursor => ReferenceEquals(cursor.Image, image))) image?.Dispose();
         }
 
         private void loadResources(int originalOffset, BinaryReader reader)
@@ -369,8 +369,9 @@ namespace BGOverlay.Readers
         public int OffsetFrameFrameLookupTable { get; private set; }
         public uint[] BAMPalette { get; private set; }
         public Dictionary<int, (Bitmap Image, Point Hotspot)> CursorFrames { get; } = new Dictionary<int, (Bitmap, Point)>();
-        private bool IsFeatAtlas => FileName == "MOFGLYPH.BAM" || FileName == "MOFEPICO.BAM";
-        public Dictionary<int, Bitmap> FeatIcons { get; } = new Dictionary<int, Bitmap>();
+        private bool KeepCycleIcons => FileName == "MOFGLYPH.BAM" || FileName == "MOFEPICO.BAM" || FileName == "STATES.BAM";
+        public Dictionary<int, Bitmap> CycleIcons { get; } = new Dictionary<int, Bitmap>();
+        public Dictionary<int, Bitmap> FeatIcons => CycleIcons;
         public Bitmap Image { get; private set; }
         public string FileName { get; }
     }

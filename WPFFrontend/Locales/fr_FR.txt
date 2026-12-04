@@ -915,5 +915,6 @@ Str_CombatSpringOut=Ressort
 Str_CombatSmoothStep=Départ et arrêt en douceur
 Str_CombatLinear=Linéaire
 Str_CenterBuffIcons=Centrer les icônes d’effets
+Str_MiniBuffScale=Échelle de la mini-barre d’effets
 Str_BuffInkFilter=Filtre à l’encre
 Str_BuffInkFilterTooltip=Assombrit les icônes d’effets et d’immunités aux sorts sur la fiche de personnage

@@ -913,5 +913,6 @@ Str_CombatSpringOut=ばね
 Str_CombatSmoothStep=滑らかに開始・停止
 Str_CombatLinear=等速
 Str_CenterBuffIcons=強化効果アイコンを中央揃え
+Str_MiniBuffScale=ミニ効果バーの表示倍率
 Str_BuffInkFilter=インクフィルター
 Str_BuffInkFilterTooltip=キャラクターシートの強化効果と呪文耐性のアイコンを暗くします

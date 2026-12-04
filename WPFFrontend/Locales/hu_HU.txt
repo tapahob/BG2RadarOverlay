@@ -914,5 +914,6 @@ Str_CombatSpringOut=Rugózás
 Str_CombatSmoothStep=Lágy indulás és megállás
 Str_CombatLinear=Egyenletes
 Str_CenterBuffIcons=Hatásikonok középre igazítása
+Str_MiniBuffScale=Mini hatássáv mérete
 Str_BuffInkFilter=Tintaszűrő
 Str_BuffInkFilterTooltip=Sötétíti a hatások és a varázslatimmunitások ikonjait a karakterlapon

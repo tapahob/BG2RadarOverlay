@@ -114,6 +114,10 @@ namespace WPFFrontend
             this.RefreshRate.TextChanged    += updateConfig;
             this.BigBuffIcons.Click         += updateConfig;
             this.CenterBuffIcons.Click      += updateConfig;
+            MiniBuffZoom.Maximum = Configuration.MaxMiniBuffScale;
+            MiniBuffZoom.Minimum = Configuration.MinMiniBuffScale;
+            MiniBuffZoom.Value = Configuration.MiniBuffScalePercent;
+            MiniBuffZoom.ValueChanged += updateConfig;
             RadarZoom.Maximum = Configuration.MaxRadarScale;
             RadarZoom.Minimum = Configuration.MinRadarScale;
             RadarZoom.Value = Configuration.RadarScalePercent;
@@ -565,6 +569,7 @@ namespace WPFFrontend
                 Configuration.RefreshTimeMS   = refreshMs;
             Configuration.BigBuffIcons        = (bool)this.BigBuffIcons.IsChecked;
             Configuration.CenterBuffIcons     = this.CenterBuffIcons.IsChecked == true;
+            Configuration.MiniBuffScalePercent = (int)MiniBuffZoom.Value;
             Configuration.RadarScalePercent   = (int)RadarZoom.Value;
             Configuration.BuffInkFilter       = this.BuffInkFilter.IsChecked == true;
             Configuration.AnimateEnemyListNumbers = this.AnimateEnemyListNumbers.IsChecked == true;
@@ -946,6 +951,7 @@ namespace WPFFrontend
                 this.RefreshRate.Text               = Configuration.RefreshTimeMS.ToString();
                 this.BigBuffIcons.IsChecked         = Configuration.BigBuffIcons;
                 this.CenterBuffIcons.IsChecked      = Configuration.CenterBuffIcons;
+                MiniBuffZoom.Value = Configuration.MiniBuffScalePercent;
                 RadarZoom.Value = Configuration.RadarScalePercent;
                 this.BuffInkFilter.IsChecked        = Configuration.BuffInkFilter;
                 this.AnimateEnemyListNumbers.IsChecked = Configuration.AnimateEnemyListNumbers;

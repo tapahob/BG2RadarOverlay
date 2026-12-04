@@ -915,5 +915,6 @@ Str_CombatSpringOut=Molla
 Str_CombatSmoothStep=Avvio e arresto graduali
 Str_CombatLinear=Lineare
 Str_CenterBuffIcons=Centra le icone degli effetti
+Str_MiniBuffScale=Scala della mini barra effetti
 Str_BuffInkFilter=Filtro inchiostro
 Str_BuffInkFilterTooltip=Scurisce le icone degli effetti e delle immunità agli incantesimi nella scheda del personaggio

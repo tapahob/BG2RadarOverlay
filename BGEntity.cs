@@ -1168,6 +1168,23 @@ namespace BGOverlay
                 .Where(x => x != null && x.Item1 != null).ToList();
         }
 
+        private IEnumerable<(string Key, string Name, Bitmap Icon, uint Expires)> equippedPortraitBuffs()
+        {
+            var list = new CPtrList(equipedEffectsPointer);
+            if (list.Count > 300) yield break;
+            var node = list.Head;
+            for (int i = 0; i < list.Count; i++)
+            {
+                var icon = CGameEffect.ReadEquippedPortraitIcon(node.Data);
+                if (icon.HasValue)
+                {
+                    var buff = resourceManager.ReadPortraitBuff(icon.Value, uint.MaxValue);
+                    if (buff.HasValue) yield return buff.Value;
+                }
+                node = node.getNext();
+            }
+        }
+
         public void loadTimedEffects()
         {
             this.updateTime();
@@ -1184,7 +1201,8 @@ namespace BGOverlay
                 node = node.getNext();
             }
 
-            this.TimedEffects = this.TimedEffects.Where(x => !x.ToString().StartsWith("Graphics")
+            this.TimedEffects = this.TimedEffects.Where(x => (x.EffectId == Effect.Graphics_Display_Special_Effect_Icon
+                    || !x.ToString().StartsWith("Graphics"))
                 && !x.ToString().StartsWith("Script")                
                 && !x.ToString().EndsWith("Sound_Effect")
                 && x.SourceRes != "CDHLYSY2").ToList();
@@ -1192,6 +1210,7 @@ namespace BGOverlay
             this.SpellProtection = TimedEffects.Select(x => x.ReadBuff(resourceManager))
                 .Where(x => x.HasValue && !x.Value.Name.StartsWith("Extra"))
                 .Select(x => x.Value)
+                .Concat(equippedPortraitBuffs())
                 .GroupBy(buff => buff.Key)
                 .Select(group => group.OrderByDescending(buff => buff.Expires == 0 ? uint.MaxValue : buff.Expires).First()).ToList();
         }

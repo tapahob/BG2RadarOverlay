@@ -914,5 +914,6 @@ Str_CombatSpringOut=Yaylanma
 Str_CombatSmoothStep=Yumuşak başlangıç ve bitiş
 Str_CombatLinear=Doğrusal
 Str_CenterBuffIcons=Güçlendirme simgelerini ortala
+Str_MiniBuffScale=Mini güçlendirme çubuğu ölçeği
 Str_BuffInkFilter=Mürekkep filtresi
 Str_BuffInkFilterTooltip=Karakter sayfasındaki güçlendirme ve büyü bağışıklığı simgelerini koyulaştırır

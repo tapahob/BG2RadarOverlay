@@ -915,5 +915,6 @@ Str_CombatSpringOut=Federung
 Str_CombatSmoothStep=Sanfter Start und Stopp
 Str_CombatLinear=Linear
 Str_CenterBuffIcons=Effektsymbole zentrieren
+Str_MiniBuffScale=Größe der Mini-Buffleiste
 Str_BuffInkFilter=Tintenfilter
 Str_BuffInkFilterTooltip=Verdunkelt die Symbole für Effekte und Zauberimmunitäten auf dem Charakterbogen

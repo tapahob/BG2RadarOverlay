@@ -561,6 +561,7 @@ Str_HideAllies=Hide Allies
 Str_BuffPanel=Buff Panel
 Str_BigBuffIcons=Big Buff icons
 Str_CenterBuffIcons=Center buff icons
+Str_MiniBuffScale=Mini buff bar scale
 Str_BuffInkFilter=Ink filter
 Str_BuffInkFilterTooltip=Darken buff and spell immunity icons on the character card
 Str_BorderlessMode=Borderless Mode

@@ -59,6 +59,8 @@ public sealed class MiniBuffLayer : FrameworkElement
         viewport = toCanvas.Inverse.TransformBounds(viewport);
         if (pointer.HasValue) pointer = toCanvas.Inverse.Transform(pointer.Value);
         double textDpi = VisualTreeHelper.GetDpi(this).PixelsPerDip * scale;
+        double buffScale = (double)Configuration.MiniBuffScalePercent / Configuration.DefaultMiniBuffScale;
+        var buffTransform = new ScaleTransform(buffScale, buffScale);
         using var dc = frame.Open();
         dc.PushTransform(toCanvas);
         dc.PushClip(new RectangleGeometry(viewport));
@@ -87,17 +89,21 @@ public sealed class MiniBuffLayer : FrameworkElement
             if (casting)
             {
                 // Buff rows grow upwards. Keep the spell above the top row.
-                var bottom = origin.Y + (bar?.Drawing.Bounds.Top ?? 0);
+                var bottom = origin.Y + (bar?.Drawing.Bounds.Top ?? 0) * buffScale;
                 DrawCast(dc, viewport, spell.Name, spell.Icon, origin.X, bottom, textDpi);
             }
             if (bar == null) continue;
             dc.PushTransform(new TranslateTransform(origin.X, origin.Y));
+            dc.PushTransform(buffTransform);
             dc.DrawDrawing(bar.Drawing);
             dc.Pop();
-            if (pointer is Point mouse && bar.Drawing.Bounds.Contains(mouse - origin))
+            dc.Pop();
+            if (pointer is Point mouse)
             {
+                var barPointer = new Point((mouse.X - origin.X) / buffScale, (mouse.Y - origin.Y) / buffScale);
+                if (!bar.Drawing.Bounds.Contains(barPointer)) continue;
                 foreach (var icon in bar.Icons)
-                    if (icon.Bounds.Contains(mouse - origin))
+                    if (icon.Bounds.Contains(barPointer))
                     {
                         // Later bars are drawn on top of earlier ones.
                         hovered = icon;

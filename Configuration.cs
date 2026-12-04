@@ -68,6 +68,8 @@ namespace BGOverlay
         public static IntPtr HWndPtr { get; set; }
         public static bool BigBuffIcons { get; set; }
         public static bool CenterBuffIcons { get; set; }
+        public const int MinMiniBuffScale = 50, DefaultMiniBuffScale = 70, MaxMiniBuffScale = 300;
+        public static int MiniBuffScalePercent { get; set; } = DefaultMiniBuffScale;
         public const int MinRadarScale = 50, MaxRadarScale = 200;
         public static int RadarScalePercent { get; set; } = 100;
         private static bool buffInkFilter;
@@ -154,6 +156,7 @@ namespace BGOverlay
             Locale              = "en_US";            
             BigBuffIcons        = true;
             CenterBuffIcons     = true;
+            MiniBuffScalePercent = DefaultMiniBuffScale;
             RadarScalePercent   = 100;
             BuffInkFilter       = false;
             AnimateEnemyListNumbers = true;
@@ -212,6 +215,7 @@ namespace BGOverlay
                 $"HideAllies={HideAllies}",
                 $"BigBuffIcons={BigBuffIcons}",
                 $"{nameof(CenterBuffIcons)}={CenterBuffIcons}",
+                $"{nameof(MiniBuffScalePercent)}={MiniBuffScalePercent}",
                 $"{nameof(RadarScalePercent)}={RadarScalePercent}",
                 $"{nameof(BuffInkFilter)}={BuffInkFilter}",
                 $"AnimateEnemyListNumbers={AnimateEnemyListNumbers}",
@@ -307,6 +311,7 @@ namespace BGOverlay
                 HideAllies          = getProperty("HideAllies", "false").Equals("true");
                 BigBuffIcons        = getProperty("BigBuffIcons", "false").Equals("true");
                 CenterBuffIcons     = getProperty(nameof(CenterBuffIcons), "true").Equals("true");
+                MiniBuffScalePercent = ReadPercent(nameof(MiniBuffScalePercent), DefaultMiniBuffScale, MinMiniBuffScale, MaxMiniBuffScale);
                 RadarScalePercent   = ReadPercent(nameof(RadarScalePercent), 100, MinRadarScale, MaxRadarScale);
                 BuffInkFilter       = getProperty(nameof(BuffInkFilter), "false").Equals("true");
                 AnimateEnemyListNumbers = getProperty(nameof(AnimateEnemyListNumbers), "true").Equals("true");

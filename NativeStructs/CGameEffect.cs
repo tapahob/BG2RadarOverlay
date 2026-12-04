@@ -15,6 +15,7 @@ namespace BGOverlay.NativeStructs
         public string Res3 { get; private set; }
         public string SourceRes { get; }
         private readonly uint sourceType;
+        private readonly uint special;
         private readonly IntPtr address;
         public string ScriptName { get; }
         public int Done { get; private set; }
@@ -39,6 +40,7 @@ namespace BGOverlay.NativeStructs
             this.Res2          = WinAPIBindings.ReadString(addr + 0x68, 8);
             this.Res3          = WinAPIBindings.ReadString(addr + 0x70, 8);
             this.sourceType    = WinAPIBindings.ReadUInt32(addr + 0x88);
+            this.special       = WinAPIBindings.ReadUInt32(addr + 0x40);
             this.SourceRes     = WinAPIBindings.ReadString(addr + 0x8C, 8);
             this.ScriptName    = WinAPIBindings.ReadString(addr + 0xA0, 32);
             this.Done          = WinAPIBindings.ReadInt32(addr + 0x110);
@@ -69,12 +71,14 @@ namespace BGOverlay.NativeStructs
         internal (string Key, string Name, Bitmap Icon, uint Expires)? ReadBuff(ResourceManager resourceManager)
         {
             if (address == IntPtr.Zero) return null;
+            uint timing = DurationType & 0xff;
+            bool timedStatus = (timing == 0 || timing == 10) && Duration != 0;
+            if (EffectId == Effect.Graphics_Display_Special_Effect_Icon && !timedStatus) return null;
             bool fromItem = sourceType == 2;
             if (fromItem)
             {
                 // A healing potion can leave a short animation or a delayed sound after the heal.
-                uint timing = DurationType & 0xff;
-                if ((timing != 0 && timing != 10) || Duration == 0 ||
+                if (!timedStatus ||
                     EffectId == Effect.Creature_RGB_color_fade || EffectId == Effect.Text_Display_String)
                     return null;
             }
@@ -89,7 +93,9 @@ namespace BGOverlay.NativeStructs
                     {
                         filename = SourceRes + ".ITM";
                         var item = resourceManager.GetEffectSourceItem(filename);
-                        if (item != null && item.ItemType != 9) return null; // Only potions.
+                        // Only potions are presented by item name. A weapon hit can still
+                        // apply a recognizable condition such as poison or paralysis.
+                        if (item != null && item.ItemType != 9) return ReadTimedStatus(resourceManager);
                         name = item?.ResolvedName;
                         Icon = item?.Icon;
                     }
@@ -108,7 +114,8 @@ namespace BGOverlay.NativeStructs
             }
 
             name = BGEntity.DisplayName(name);
-            if (name == null && Icon == null) return null;
+            if (name == null && Icon == null)
+                return timedStatus ? ReadTimedStatus(resourceManager) : null;
 
             var label = name ?? "<NO IDEA>";
             if (Configuration.DebugMode && filename != null) label += " " + filename;
@@ -118,6 +125,67 @@ namespace BGOverlay.NativeStructs
             else if (filename != null) key = "resource:" + filename.ToUpperInvariant();
             else key = "effect:" + address;
             return (key, label, Icon, DurationType == 1 ? uint.MaxValue : Duration);
+        }
+
+        private (string Key, string Name, Bitmap Icon, uint Expires)? ReadTimedStatus(ResourceManager resources)
+        {
+            var icon = StatusIcon(EffectId, dWFlags, special);
+            return icon.HasValue ? resources.ReadPortraitBuff(icon.Value, Duration) : null;
+        }
+
+        // STATDESC rows shared by the Enhanced Editions. Some opcodes allow the
+        // effect author to override the default icon through the EFF special field.
+        internal static uint? StatusIcon(Effect opcode, uint flags, uint special)
+        {
+            switch (opcode)
+            {
+                case Effect.Graphics_Display_Special_Effect_Icon: return flags;
+                case Effect.State_Poison: return special == 0 ? 6u : special;
+                case Effect.State_Disease: return special == 0 ? 7u : special;
+                case Effect.State_Unconsciousness: return special == 0 ? 14u : special;
+                case Effect.HP_Regeneration: return special == 0 ? 56u : special;
+                case Effect.Spell_Effect_Maze: return special == 0 ? 78u : special;
+                case Effect.Protection_Stoneskin: return special == 0 ? 80u : special;
+                case Effect.Charm:
+                    switch (flags)
+                    {
+                        case 0: case 1: case 5: case 1000: case 1001: case 1005: return 0;
+                        case 2: case 3: return 1;
+                        case 1002: case 1003: return 43;
+                        default: return null;
+                    }
+                case Effect.State_Confusion: return 3;
+                case Effect.State_Berserking: return 4;
+                case Effect.State_Blindness: return 8;
+                case Effect.State_Paralyze:
+                case Effect.State_Hold:
+                case Effect.State_Hold_II: return 13;
+                case Effect.State_Bless: return 17;
+                case Effect.State_Positive_Chant: return 18;
+                case Effect.Protection_From_Detection_NonDetection: return 31;
+                case Effect.State_Silence: return 34;
+                case Effect.State_Horror: return 36;
+                case Effect.State_Haste: return flags == 1 ? 110u : 38u;
+                case Effect.State_Slow: return 41;
+                case Effect.State_Feeblemindedness: return 48;
+                case Effect.State_Stun: return 55;
+                case Effect.State_Deafness: return 112;
+                case Effect.State_Infravision: return 114;
+                case Effect.State_Web_Effect: return 129;
+                case Effect.Overlay_Entangle: return 144;
+                case Effect.Overlay_Grease: return 145;
+                default: return null;
+            }
+        }
+
+        internal static uint? ReadEquippedPortraitIcon(IntPtr nodeData)
+        {
+            var effect = WinAPIBindings.ReadPointer(nodeData);
+            if (effect == IntPtr.Zero) return null;
+            var data = effect + 8;
+            if ((Effect)WinAPIBindings.ReadUInt32(data + 0x08) != Effect.Graphics_Display_Special_Effect_Icon)
+                return null;
+            return WinAPIBindings.ReadUInt32(data + 0x18);
         }
 
         public override string ToString()

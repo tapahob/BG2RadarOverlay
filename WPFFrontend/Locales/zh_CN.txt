@@ -952,5 +952,6 @@ Str_CombatSpringOut=弹簧
 Str_CombatSmoothStep=平滑启停
 Str_CombatLinear=匀速
 Str_CenterBuffIcons=增益图标居中
+Str_MiniBuffScale=迷你增益栏缩放
 Str_BuffInkFilter=墨色滤镜
 Str_BuffInkFilterTooltip=加深角色面板上增益和法术免疫图标的颜色

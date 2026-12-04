@@ -913,5 +913,6 @@ Str_CombatSpringOut=스프링
 Str_CombatSmoothStep=부드러운 시작과 정지
 Str_CombatLinear=등속
 Str_CenterBuffIcons=강화 효과 아이콘 가운데 정렬
+Str_MiniBuffScale=미니 강화 효과 바 배율
 Str_BuffInkFilter=잉크 필터
 Str_BuffInkFilterTooltip=캐릭터 시트의 강화 효과 및 주문 면역 아이콘을 어둡게 표시합니다

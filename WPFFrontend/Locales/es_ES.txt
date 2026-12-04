@@ -915,5 +915,6 @@ Str_CombatSpringOut=Resorte
 Str_CombatSmoothStep=Arranque y parada suaves
 Str_CombatLinear=Lineal
 Str_CenterBuffIcons=Centrar los iconos de efectos
+Str_MiniBuffScale=Escala de la minibarra de efectos
 Str_BuffInkFilter=Filtro de tinta
 Str_BuffInkFilterTooltip=Oscurece los iconos de efectos e inmunidades a conjuros en la ficha del personaje

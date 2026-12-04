@@ -914,5 +914,6 @@ Str_CombatSpringOut=Pružina
 Str_CombatSmoothStep=Plynulý rozjezd a dojezd
 Str_CombatLinear=Rovnoměrný pohyb
 Str_CenterBuffIcons=Zarovnat ikony posílení na střed
+Str_MiniBuffScale=Měřítko minipanelu efektů
 Str_BuffInkFilter=Inkoustový filtr
 Str_BuffInkFilterTooltip=Ztmaví ikony posílení a imunity vůči kouzlům na kartě postavy

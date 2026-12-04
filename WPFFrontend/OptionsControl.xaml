@@ -146,6 +146,15 @@
                         <CheckBox x:Name="BuffInkFilter" VerticalContentAlignment="Center" d:Content="Ink filter" Content="{DynamicResource Str_BuffInkFilter}"
                                   AutomationProperties.HelpText="{DynamicResource Str_BuffInkFilterTooltip}"
                                   ToolTip="{StaticResource OptionTooltip}" ToolTipOpening="OptionTooltip_Opening" FontFamily="Segoe Print" FontWeight="Bold"/>
+                        <Label Content="{DynamicResource Str_MiniBuffScale}" Target="{Binding ElementName=MiniBuffZoom}"
+                               Style="{StaticResource BoldSmall}"/>
+                        <DockPanel Margin="5,0,0,2">
+                            <TextBlock DockPanel.Dock="Right" Width="42" TextAlignment="Right" VerticalAlignment="Center"
+                                       Text="{Binding Value, ElementName=MiniBuffZoom, StringFormat={}{0:0}%}"/>
+                            <Slider x:Name="MiniBuffZoom" VerticalAlignment="Center"
+                                    TickFrequency="5" SmallChange="5" LargeChange="25" IsSnapToTickEnabled="True" IsMoveToPointEnabled="True"
+                                    AutomationProperties.Name="{DynamicResource Str_MiniBuffScale}"/>
+                        </DockPanel>
                     </StackPanel>
                     <Border Grid.ColumnSpan="3" Grid.Row="1" Grid.Column="1" BorderThickness="1" BorderBrush="#FF151313" Margin="0,16,0,0" Grid.RowSpan="2"/>
                     <StackPanel Grid.ColumnSpan="3" Grid.Row="2" Grid.Column="1" Margin="5,5,5,5">

@@ -118,9 +118,137 @@ namespace BGOverlay
             new KeyReader(this);
             loadBifs();
             indexPriestBuffs();
+            indexPortraitIcons();
+            indexPortraitSpellArt();
         }
 
         private readonly object localizedReadersGate = new object();
+
+        private readonly Dictionary<uint, (int NameRef, string Bam)> portraitIcons =
+            new Dictionary<uint, (int, string)>();
+        private readonly Dictionary<uint, List<(int SpellName, string Art, bool Explicit)>> portraitSpells =
+            new Dictionary<uint, List<(int, string, bool)>>();
+        private readonly Dictionary<uint, Bitmap> resolvedPortraitArt = new Dictionary<uint, Bitmap>();
+
+        private void indexPortraitIcons()
+        {
+            portraitIcons.Clear();
+            var table = ReadResource("STATDESC.2DA");
+            if (table == null) return;
+            foreach (var line in Encoding.ASCII.GetString(table).Split('\n'))
+            {
+                var fields = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                if (fields.Length >= 2 && uint.TryParse(fields[0], out var id)
+                    && int.TryParse(fields[1], out var nameRef) && nameRef >= 0)
+                    portraitIcons[id] = (nameRef, fields.Length > 2 ? fields[2] : null);
+            }
+        }
+
+        internal (string Key, string Name, Bitmap Icon, uint Expires)? ReadPortraitBuff(uint id, uint expires)
+        {
+            if (!portraitIcons.TryGetValue(id, out var entry)) return null;
+            lock (localizedReadersGate)
+            {
+                var name = BGEntity.DisplayName(GetStrRefText(entry.NameRef));
+                if (name == null) return null;
+                if (!resolvedPortraitArt.TryGetValue(id, out var icon))
+                    resolvedPortraitArt[id] = icon = resolvePortraitArt(id, name, entry.Bam);
+                return ("name:" + name, name, icon, expires);
+            }
+        }
+
+        private void indexPortraitSpellArt()
+        {
+            portraitSpells.Clear();
+            resolvedPortraitArt.Clear();
+            var artBySpell = new Dictionary<string, (int Name, string Art)>(StringComparer.OrdinalIgnoreCase);
+            var parents = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+            var links = new List<(string Spell, uint Id, bool Explicit)>();
+            string overrides = Path.Combine(Configuration.GameFolder, "override");
+            var overrideBams = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            if (Directory.Exists(overrides))
+                overrideBams.UnionWith(Directory.EnumerateFiles(overrides, "*.bam").Select(Path.GetFileName));
+            bool HasArt(string resref)
+            {
+                if (string.IsNullOrWhiteSpace(resref)) return false;
+                string bam = resref.ToUpperInvariant() + ".BAM";
+                return BIFResourceEntries.ContainsKey(bam) || overrideBams.Contains(bam);
+            }
+            foreach (var file in InstalledSpellFiles())
+            {
+                var spell = ReadResource(file.ToUpperInvariant());
+                if (spell == null || spell.Length < 0x72) continue;
+                string resref = Path.GetFileNameWithoutExtension(file);
+                var art = SPLReader.HeaderIcon(spell);
+                if (!HasArt(art)) art = SPLReader.ReadAbilityIcon(spell);
+                if (HasArt(art))
+                    artBySpell[resref] = (BitConverter.ToInt32(spell, 8), art);
+                foreach (var helper in SPLReader.CalledSpells(spell, true).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    if (!parents.TryGetValue(helper, out var callers))
+                        parents[helper] = callers = new List<string>();
+                    callers.Add(resref);
+                }
+                foreach (var status in SPLReader.PortraitIcons(spell).Distinct())
+                    if (portraitIcons.ContainsKey(status.Id)) links.Add((resref, status.Id, status.Explicit));
+            }
+
+            foreach (var link in links)
+            {
+                if (!portraitSpells.TryGetValue(link.Id, out var spells))
+                    portraitSpells[link.Id] = spells = new List<(int, string, bool)>();
+                // Helpers without artwork inherit it only through a real cast-spell link.
+                var pending = new Stack<string>();
+                var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                pending.Push(link.Spell);
+                while (pending.Count > 0)
+                {
+                    var resref = pending.Pop();
+                    if (!seen.Add(resref)) continue;
+                    if (artBySpell.TryGetValue(resref, out var source))
+                        spells.Add((source.Name, source.Art, link.Explicit));
+                    else if (parents.TryGetValue(resref, out var callers))
+                        foreach (var caller in callers) pending.Push(caller);
+                }
+            }
+        }
+
+        private Bitmap resolvePortraitArt(uint id, string name, string portraitBam)
+        {
+            Bitmap icon = null;
+            if (portraitBam == null || portraitBam == "****")
+            {
+                // STATES is a symbol font. Its first portrait glyph is at character 'A'.
+                GetBAMReader("STATES")?.CycleIcons.TryGetValue((int)id + 'A', out icon);
+            }
+            else icon = GetBAMReader(portraitBam)?.Image;
+
+            if (!portraitSpells.TryGetValue(id, out var spells)) return icon;
+            // Many unrelated spells inflict conditions such as blindness. Prefer the
+            // namesake, or use the art when all spells applying this icon agree on it.
+            var namesakes = spells.Where(s => string.Equals(name, GetStrRefText(s.SpellName),
+                StringComparison.OrdinalIgnoreCase)).ToList();
+            IEnumerable<(int SpellName, string Art, bool Explicit)> candidates = spells;
+            if (namesakes.Count > 0) candidates = namesakes;
+            else if (spells.Any(s => s.Explicit)) candidates = spells.Where(s => s.Explicit);
+            var refs = candidates.Select(s => s.Art).Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(s => s, StringComparer.OrdinalIgnoreCase).ToArray();
+            if (namesakes.Count == 0 && refs.Length > 1) return icon;
+
+            void Consider(string bam)
+            {
+                var candidate = GetBAMReader(bam)?.Image;
+                if (candidate != null && (icon == null || candidate.Width * candidate.Height > icon.Width * icon.Height))
+                    icon = candidate;
+            }
+            foreach (var art in refs)
+            {
+                Consider(art);
+                if (art.EndsWith("B", StringComparison.OrdinalIgnoreCase))
+                    Consider(art.Substring(0, art.Length - 1) + "C");
+            }
+            return icon;
+        }
 
         public async Task<bool> ReloadGameStringsAsync(string locale)
         {
@@ -139,6 +267,7 @@ namespace BGOverlay
                 ITMReaderCache.Clear();
                 SPLReaderCache.Clear();
                 immunityIconsByName = null;
+                resolvedPortraitArt.Clear();
                 effectSourceItems.Clear();
             }
             return true;
@@ -415,16 +544,20 @@ namespace BGOverlay
             !string.IsNullOrWhiteSpace(spell?.Name1) && spell.Name1 != "-1" &&
             spell.Name1 != "<NO TEXT>" && spell.Name1 != "<NO IDEA>";
 
-        private Dictionary<string, Lazy<Bitmap>> IndexImmunityIcons()
+        private IEnumerable<string> InstalledSpellFiles()
         {
             var files = SPLResourceEntries.Select(entry => entry.FullName);
             var overrides = Path.Combine(Configuration.GameFolder, "override");
             if (Directory.Exists(overrides))
                 files = files.Concat(Directory.EnumerateFiles(overrides, "*.spl").Select(Path.GetFileName));
+            return files.Distinct(StringComparer.OrdinalIgnoreCase);
+        }
 
+        private Dictionary<string, Lazy<Bitmap>> IndexImmunityIcons()
+        {
             // Immunities are displayed once per name. Prefer the spell that owns its
             // spellbook art, then other spellbook art, with a stable tie-break for aliases.
-            var variants = files.Distinct(StringComparer.OrdinalIgnoreCase)
+            var variants = InstalledSpellFiles()
                 .Select(file => new { ResRef = Path.GetFileNameWithoutExtension(file), Spell = GetSPLReader(file) })
                 .Where(v => HasSpellName(v.Spell))
                 .OrderByDescending(v => string.Equals(v.Spell.IconBAM, v.ResRef + "C", StringComparison.OrdinalIgnoreCase))
