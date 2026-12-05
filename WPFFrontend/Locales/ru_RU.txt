@@ -970,6 +970,7 @@ Str_CombatScale=Масштаб
 Str_CombatBackstabScaleBonus=Удар в спину
 Str_CombatCritBackstabScaleBonus=Крит. удар в спину
 Str_CombatCriticalScaleBonus=Критический удар
+Str_CombatWeaponIneffectiveScaleBonus=Оружие неэффективно
 Str_CombatSpeed=Скорость
 Str_CombatPush=Сила выталкивания
 Str_CombatPath=Траектория

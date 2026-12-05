@@ -891,6 +891,7 @@ Str_CombatScale=Größe
 Str_CombatBackstabScaleBonus=Hinterhältiger Angriff
 Str_CombatCritBackstabScaleBonus=Krit. hinterhältiger Angriff
 Str_CombatCriticalScaleBonus=Kritischer Treffer
+Str_CombatWeaponIneffectiveScaleBonus=Waffe wirkungslos
 Str_CombatSpeed=Geschwindigkeit
 Str_CombatPush=Verdrängungsstärke
 Str_CombatPath=Flugbahn

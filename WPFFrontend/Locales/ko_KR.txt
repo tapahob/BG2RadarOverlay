@@ -889,6 +889,7 @@ Str_CombatScale=크기
 Str_CombatBackstabScaleBonus=암습
 Str_CombatCritBackstabScaleBonus=치명적 암습
 Str_CombatCriticalScaleBonus=치명타
+Str_CombatWeaponIneffectiveScaleBonus=무기 효과 없음
 Str_CombatSpeed=속도
 Str_CombatPush=밀어내는 힘
 Str_CombatPath=궤적

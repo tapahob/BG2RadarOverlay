@@ -891,6 +891,7 @@ Str_CombatScale=Escala
 Str_CombatBackstabScaleBonus=Ataque pelas costas
 Str_CombatCritBackstabScaleBonus=Ataque crítico pelas costas
 Str_CombatCriticalScaleBonus=Acerto crítico
+Str_CombatWeaponIneffectiveScaleBonus=Arma ineficaz
 Str_CombatSpeed=Velocidade
 Str_CombatPush=Força do empurrão
 Str_CombatPath=Trajetória

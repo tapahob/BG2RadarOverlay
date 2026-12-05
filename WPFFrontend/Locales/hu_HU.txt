@@ -890,6 +890,7 @@ Str_CombatScale=Méret
 Str_CombatBackstabScaleBonus=Hátbaszúrás
 Str_CombatCritBackstabScaleBonus=Kritikus hátbaszúrás
 Str_CombatCriticalScaleBonus=Kritikus találat
+Str_CombatWeaponIneffectiveScaleBonus=Hatástalan fegyver
 Str_CombatSpeed=Sebesség
 Str_CombatPush=Eltolás erőssége
 Str_CombatPath=Pálya

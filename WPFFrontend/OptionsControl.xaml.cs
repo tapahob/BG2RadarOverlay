@@ -134,6 +134,7 @@ namespace WPFFrontend
             CombatBackstabScaleBonus.ValueChanged += updateConfig;
             CombatCritBackstabScaleBonus.ValueChanged += updateConfig;
             CombatCriticalScaleBonus.ValueChanged += updateConfig;
+            CombatWeaponIneffectiveScaleBonus.ValueChanged += updateConfig;
             CombatSpeed.ValueChanged += updateConfig;
             CombatPush.ValueChanged += updateConfig;
             CombatPath.SelectionChanged += updateConfig;
@@ -581,6 +582,7 @@ namespace WPFFrontend
             Configuration.CombatTextBackstabScaleBonus = (int)CombatBackstabScaleBonus.Value;
             Configuration.CombatTextCritBackstabScaleBonus = (int)CombatCritBackstabScaleBonus.Value;
             Configuration.CombatTextCriticalScaleBonus = (int)CombatCriticalScaleBonus.Value;
+            Configuration.CombatTextWeaponIneffectiveScaleBonus = (int)CombatWeaponIneffectiveScaleBonus.Value;
             Configuration.CombatTextSpeed = (int)CombatSpeed.Value;
             Configuration.CombatTextPush = (int)CombatPush.Value;
             if (CombatPath.SelectedValue is CombatTrajectory path) Configuration.CombatTextPath = path;
@@ -963,6 +965,7 @@ namespace WPFFrontend
                 CombatBackstabScaleBonus.Value = Configuration.CombatTextBackstabScaleBonus;
                 CombatCritBackstabScaleBonus.Value = Configuration.CombatTextCritBackstabScaleBonus;
                 CombatCriticalScaleBonus.Value = Configuration.CombatTextCriticalScaleBonus;
+                CombatWeaponIneffectiveScaleBonus.Value = Configuration.CombatTextWeaponIneffectiveScaleBonus;
                 CombatSpeed.Value = Configuration.CombatTextSpeed;
                 CombatPush.Value = Configuration.CombatTextPush;
                 CombatPath.SelectedValue = Configuration.CombatTextPath;

@@ -20,7 +20,7 @@ internal static class ReferenceNumerals
     static readonly Lazy<Dictionary<DamageKind, Row>> Rows = new(LoadRows);
     static readonly Lazy<BitmapSource> Miss = new(() => FloatingText.LoadFrame("Miss.png"));
 
-    static readonly Lazy<BitmapSource> Skeleton = new(() => FloatingText.LoadFrame("WeaponIneffectiveSkeleton.png"));
+    static readonly Lazy<BitmapSource> WeaponIneffective = new(() => FloatingText.LoadFrame("WeaponIneffective.png"));
 
     sealed record BackstabArt(BitmapSource Backdrop, BitmapSource Sample, Point NumberCenter);
     static readonly Lazy<BackstabArt> Backstab = new(() => LoadBackstab("Backstab", new Point(388, 227)));
@@ -74,7 +74,7 @@ internal static class ReferenceNumerals
         var bounds = new Rect(-style.Width / 2, -height / 2, style.Width, height);
         if (kind is DamageKind.Miss or DamageKind.WeaponIneffective)
         {
-            var image = kind == DamageKind.Miss ? Miss : Skeleton;
+            var image = kind == DamageKind.Miss ? Miss : WeaponIneffective;
             dc.DrawImage(image.Value, bounds);
             return;
         }

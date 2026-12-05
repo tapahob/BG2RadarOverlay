@@ -890,6 +890,7 @@ Str_CombatScale=Ölçek
 Str_CombatBackstabScaleBonus=Arkadan vuruş
 Str_CombatCritBackstabScaleBonus=Kritik arkadan vuruş
 Str_CombatCriticalScaleBonus=Kritik vuruş
+Str_CombatWeaponIneffectiveScaleBonus=Silah etkisiz
 Str_CombatSpeed=Hız
 Str_CombatPush=İtme kuvveti
 Str_CombatPath=Yörünge

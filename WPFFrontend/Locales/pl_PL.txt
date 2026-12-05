@@ -890,6 +890,7 @@ Str_CombatScale=Skala
 Str_CombatBackstabScaleBonus=Cios w plecy
 Str_CombatCritBackstabScaleBonus=Krytyczny cios w plecy
 Str_CombatCriticalScaleBonus=Trafienie krytyczne
+Str_CombatWeaponIneffectiveScaleBonus=Broń nieskuteczna
 Str_CombatSpeed=Prędkość
 Str_CombatPush=Siła odpychania
 Str_CombatPath=Tor ruchu

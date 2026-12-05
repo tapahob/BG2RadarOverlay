@@ -890,6 +890,7 @@ Str_CombatScale=Velikost
 Str_CombatBackstabScaleBonus=Útok ze zálohy
 Str_CombatCritBackstabScaleBonus=Krit. útok ze zálohy
 Str_CombatCriticalScaleBonus=Kritický zásah
+Str_CombatWeaponIneffectiveScaleBonus=Zbraň je neúčinná
 Str_CombatSpeed=Rychlost
 Str_CombatPush=Síla odsunutí
 Str_CombatPath=Dráha

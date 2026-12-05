@@ -928,6 +928,7 @@ Str_CombatScale=缩放
 Str_CombatBackstabScaleBonus=背刺
 Str_CombatCritBackstabScaleBonus=暴击背刺
 Str_CombatCriticalScaleBonus=暴击
+Str_CombatWeaponIneffectiveScaleBonus=武器无效
 Str_CombatSpeed=速度
 Str_CombatPush=推开力度
 Str_CombatPath=轨迹

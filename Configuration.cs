@@ -98,6 +98,7 @@ namespace BGOverlay
         public static int CombatTextBackstabScaleBonus { get; set; } = DefaultCombatScaleBonus;
         public static int CombatTextCritBackstabScaleBonus { get; set; } = DefaultCombatScaleBonus;
         public static int CombatTextCriticalScaleBonus { get; set; } = DefaultCombatScaleBonus;
+        public static int CombatTextWeaponIneffectiveScaleBonus { get; set; }
         public static int CombatTextSpeed { get; set; } = 100;
         public static int CombatTextPush { get; set; } = 50;
         public static CombatTrajectory CombatTextPath { get; set; } = CombatTrajectory.Up;
@@ -228,6 +229,7 @@ namespace BGOverlay
                 $"CombatTextBackstabScaleBonus={CombatTextBackstabScaleBonus}",
                 $"CombatTextCritBackstabScaleBonus={CombatTextCritBackstabScaleBonus}",
                 $"CombatTextCriticalScaleBonus={CombatTextCriticalScaleBonus}",
+                $"CombatTextWeaponIneffectiveScaleBonus={CombatTextWeaponIneffectiveScaleBonus}",
                 $"CombatTextSpeed={CombatTextSpeed}",
                 $"CombatTextPush={CombatTextPush}",
                 $"CombatTextPath={CombatTextPath}",
@@ -324,6 +326,7 @@ namespace BGOverlay
                 CombatTextBackstabScaleBonus = ReadPercent(nameof(CombatTextBackstabScaleBonus), DefaultCombatScaleBonus, -99, 200);
                 CombatTextCritBackstabScaleBonus = ReadPercent(nameof(CombatTextCritBackstabScaleBonus), DefaultCombatScaleBonus, -99, 200);
                 CombatTextCriticalScaleBonus = ReadPercent(nameof(CombatTextCriticalScaleBonus), DefaultCombatScaleBonus, -99, 200);
+                CombatTextWeaponIneffectiveScaleBonus = ReadPercent(nameof(CombatTextWeaponIneffectiveScaleBonus), 0, -100, 100);
                 CombatTextSpeed = ReadPercent(nameof(CombatTextSpeed), 100, 1, 200);
                 CombatTextPush = ReadPercent(nameof(CombatTextPush), 50, 0, 300);
                 CombatTextPath = ReadChoice(nameof(CombatTextPath), CombatTrajectory.Up);

@@ -889,6 +889,7 @@ Str_CombatScale=サイズ
 Str_CombatBackstabScaleBonus=バックスタブ
 Str_CombatCritBackstabScaleBonus=クリティカルバックスタブ
 Str_CombatCriticalScaleBonus=クリティカルヒット
+Str_CombatWeaponIneffectiveScaleBonus=武器が効かない
 Str_CombatSpeed=速度
 Str_CombatPush=押し出す強さ
 Str_CombatPath=軌道

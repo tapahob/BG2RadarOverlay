@@ -30,7 +30,7 @@ internal static class FloatingText
         new(42, "#B56BFF", "#F2C6FF", new(1086, 587, 346, 361), 100),
         new(42, "#A447CF", "#FFE2F7", new(0, 0, 708, 340), 214),
         new(44, "#FF650F", "#FFE485", new(0, 0, 924, 412), 252),
-        new(28, "#AF7954", "#FFF1D2", new(0, 0, 2000, 667), 264)
+        new(28, "#F3E6C8", "#FFF7DC", new(0, 0, 1410, 665), 1410 * (40.0 / 220))
     };
 
     internal static BitmapSource LoadFrame(string path)
@@ -139,13 +139,13 @@ internal static class FloatingText
             var offset = OffsetAt(age) * radarZoom;
             double fadeOut = kind is DamageKind.Backstab or DamageKind.BackstabCritical or DamageKind.WeaponIneffective ? .27 : .47;
             double fade = Math.Min(1, t / .08) * Math.Clamp((1 - t) / fadeOut, 0, 1);
-            double growth = kind is DamageKind.Normal or DamageKind.Miss ? .12 : .15;
+            double growth = kind is DamageKind.Normal or DamageKind.Miss or DamageKind.WeaponIneffective ? .12 : .15;
             double sizeFactor = kind switch
             {
                 DamageKind.Backstab => 1 + Configuration.CombatTextBackstabScaleBonus / 100.0,
                 DamageKind.BackstabCritical => 1 + Configuration.CombatTextCritBackstabScaleBonus / 100.0,
                 DamageKind.Critical => 1 + Configuration.CombatTextCriticalScaleBonus / 100.0,
-                DamageKind.WeaponIneffective => 1.15,
+                DamageKind.WeaponIneffective => 1 + Configuration.CombatTextWeaponIneffectiveScaleBonus / 100.0,
                 _ => 1
             };
             double scale = sizeFactor * radarZoom * UserScale * (1 + growth * Ease(t, Configuration.CombatTextEasing));

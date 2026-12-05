@@ -973,6 +973,7 @@ Str_CombatScale=Scale
 Str_CombatBackstabScaleBonus=Backstab
 Str_CombatCritBackstabScaleBonus=Crit Backstab
 Str_CombatCriticalScaleBonus=Critical
+Str_CombatWeaponIneffectiveScaleBonus=Weapon Ineffective
 Str_CombatSpeed=Speed
 Str_CombatPush=Push strength
 Str_CombatPath=Trajectory
