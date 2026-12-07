@@ -17,7 +17,7 @@ void *backstabResume, *sneakAttackResume, *meleeResume, *rangedResume;
 
 namespace {
 using Byte = unsigned char;
-enum Kind { Normal, Miss, Critical, Fire, Cold, Acid, Lightning, Magic, Backstab, BackstabCritical, WeaponIneffective };
+enum Kind { Normal, Miss, Critical, Fire, Cold, Acid, Lightning, Magic, Backstab, BackstabCritical, WeaponIneffective, CastState };
 // A wrapping producer invalidates the slot before touching it. The reader checks its
 // sequence on both sides of the payload read and never holds a lock in the game.
 struct Event { uint64_t tick; int actor, kind, damage; float x, y; int reserved; };
@@ -40,9 +40,121 @@ bool isPartyMember(const void* game, int actor) {
     return false;
 }
 
-void publish(void* sprite, Kind kind, int damage, const void* attacker = nullptr) {
+void emit(Event event) {
     auto stream = currentStream.load();
-    if (!stream || !sprite) return;
+    if (!stream) return;
+    std::lock_guard<std::mutex> guard(publishLock);
+    auto sequence = stream->cursor + 1;
+    auto& slot = stream->slots[(sequence - 1) % 128];
+    InterlockedExchange64(&slot.sequence, 0);
+    slot.event = event;
+    InterlockedExchange64(&slot.sequence, sequence);
+    InterlockedExchange64(&stream->cursor, sequence);
+}
+
+void project(Byte* area, int actor, Kind kind, int damage, int worldX, int worldY) {
+    auto camera = area + 0x5C8;
+    int width = field<int>(camera, 0x80) - field<int>(camera, 0x78);
+    int height = field<int>(camera, 0x84) - field<int>(camera, 0x7C);
+    if (width <= 0 || height <= 0) return;
+    float x = float((double(worldX) - field<int>(camera, 0xC0)) / width);
+    float y = float((double(worldY) - field<int>(camera, 0xC4)) / height);
+    if (x < 0 || x > 1 || y < 0 || y > 1) return;
+    emit({GetTickCount64(), actor, kind, damage, x, y, 0});
+}
+
+// SendSpecificMessage prefixes FF/type/subtype. The stock message handler discards
+// unknown types. Only overlay data crosses the session, never pointers or screen pixels.
+struct PeerEvent {
+    uint32_t magic = 0x31524452; // RDR1
+    int player, object, kind, damage, x, y;
+    char area[8], spell[8];
+};
+static_assert(sizeof(PeerEvent) == 44);
+constexpr Byte peerType = 0xF2, peerSubtype = 1;
+using SendSpecific = Byte (*)(void*, const void*, unsigned, Byte, Byte, const void*, unsigned);
+using FetchMessage = Byte* (*)(void*, int*, int*, unsigned*);
+using FindRemote = int (*)(void*, int, int, int*);
+using UpdateSprite = void (*)(void*);
+Byte** chitin;
+SendSpecific sendSpecific;
+FetchMessage fetchMessage;
+FindRemote findRemote;
+UpdateSprite updateSprite;
+
+Byte* session() {
+    if (!chitin || !*chitin) return nullptr;
+    auto net = *chitin + 0x218;
+    return field<Byte>(net, 0xB1) == 1 ? net : nullptr;
+}
+
+void broadcast(Byte* net, const void* sprite, Byte* area, Kind kind, int damage, int x, int y, uint64_t spell = 0) {
+    PeerEvent event{};
+    event.player = field<int>(sprite, 0x50);
+    event.object = field<int>(sprite, 0x54);
+    event.kind = kind;
+    event.damage = damage;
+    event.x = x;
+    event.y = y;
+    std::memcpy(event.area, area + 0x204, 8);
+    std::memcpy(event.spell, &spell, 8);
+    // The broadcast path skips self and does not consult the player-name argument.
+    sendSpecific(net, nullptr, 0x100, peerType, peerSubtype, &event, sizeof(event));
+}
+
+void receivePeer(const Byte* data, unsigned size, Byte* game) {
+    if (!game || !data || size != 3 + sizeof(PeerEvent) || data[0] != 0xff ||
+        data[1] != peerType || data[2] != peerSubtype) return;
+    PeerEvent e;
+    std::memcpy(&e, data + 3, sizeof(e));
+    if (e.magic != PeerEvent{}.magic || unsigned(e.kind) > CastState) return;
+    auto visible = field<Byte>(game, 0x6590);
+    if (visible >= 12) return;
+    auto area = field<Byte*>(game, 0x6598 + 8 * visible);
+    if (!area || std::memcmp(e.area, area + 0x204, 8)) return;
+    int actor;
+    if (!findRemote(game + 0x6500, e.player, e.object, &actor)) return;
+    if (e.kind == CastState) {
+        Event state{GetTickCount64(), actor, CastState, field<int>(game, 0x3FA0)};
+        // Cast slots carry a resref in the eight bytes used for an impact's anchor.
+        std::memcpy(reinterpret_cast<Byte*>(&state) + offsetof(Event, x), e.spell, 8);
+        emit(state);
+    } else if (e.damage > 0 || e.kind == Miss || e.kind == WeaponIneffective) {
+        project(area, actor, Kind(e.kind), e.damage, e.x, e.y);
+    }
+}
+
+Byte* onFetch(void* net, int* from, int* to, unsigned* size) {
+    auto data = fetchMessage(net, from, to, size);
+    if (data && *size == 3 + sizeof(PeerEvent) && net == session())
+        receivePeer(data, *size, field<Byte*>(*chitin, 0x1090));
+    return data;
+}
+
+void onUpdateSprite(void* sprite) {
+    auto net = session();
+    if (net && field<int>(sprite, 0x50) == field<int>(net, 0x15C)) {
+        auto area = field<Byte*>(sprite, 0x18);
+        auto spell = field<int>(sprite, 0x4998) ? field<Byte*>(sprite, 0x4AE0) : nullptr;
+        uint64_t ref = spell ? field<uint64_t>(spell, 8) : 0;
+        // Repeat active casts for late joiners and companions that attach mid-cast.
+        struct LastCast { int actor; uint64_t ref, tick; };
+        static thread_local std::array<LastCast, 128> recent{};
+        int actor = field<int>(sprite, 0x48);
+        auto& last = recent[(unsigned(actor) ^ (unsigned(actor) >> 16)) % recent.size()];
+        if (area && (ref || (last.actor == actor && last.ref))) {
+            auto now = GetTickCount64();
+            if (last.actor != actor || last.ref != ref || now - last.tick >= 250) {
+                broadcast(net, sprite, area, CastState, 0, 0, 0, ref);
+                last = {actor, ref, now};
+            }
+        }
+    }
+    updateSprite(sprite);
+}
+
+void publish(void* sprite, Kind kind, int damage, const void* attacker = nullptr) {
+    if (!currentStream.load() || !sprite) return;
     auto area = field<Byte*>(sprite, 0x18);
     if (!area) return;
     auto game = field<Byte*>(area, 0x228);
@@ -51,23 +163,13 @@ void publish(void* sprite, Kind kind, int damage, const void* attacker = nullptr
     constexpr Byte hostileCutoff = 200; // EVILCUTOFF in EA.IDS
     if (kind == WeaponIneffective && attacker && field<Byte>(attacker, 0x38) >= hostileCutoff &&
         isPartyMember(game, actor)) return;
+    int worldX = field<int>(sprite, 0xC);
+    // Match the height of the engine's floating text.
+    int worldY = field<int>(sprite, 0x10) - field<int>(sprite, 0x14) - 55;
+    if (auto net = session()) broadcast(net, sprite, area, kind, damage, worldX, worldY);
     auto visible = field<Byte>(game, 0x6590);
     if (visible >= 12 || field<void*>(game, 0x6598 + 8 * visible) != area) return;
-    auto camera = area + 0x5C8;
-    int width = field<int>(camera, 0x80) - field<int>(camera, 0x78);
-    int height = field<int>(camera, 0x84) - field<int>(camera, 0x7C);
-    if (width <= 0 || height <= 0) return;
-    float x = float(field<int>(sprite, 0xC) - field<int>(camera, 0xC0)) / width;
-    // The engine places its own floating text 55 world pixels above the actor.
-    float y = float(field<int>(sprite, 0x10) - field<int>(sprite, 0x14) - 55 - field<int>(camera, 0xC4)) / height;
-    if (x < 0 || x > 1 || y < 0 || y > 1) return;
-    std::lock_guard<std::mutex> guard(publishLock);
-    auto sequence = stream->cursor + 1;
-    auto& slot = stream->slots[(sequence - 1) % 128];
-    InterlockedExchange64(&slot.sequence, 0);
-    slot.event = {GetTickCount64(), actor, kind, damage, x, y, 0};
-    InterlockedExchange64(&slot.sequence, sequence);
-    InterlockedExchange64(&stream->cursor, sequence);
+    project(area, actor, kind, damage, worldX, worldY);
 }
 
 Kind damageKind(uint32_t flags) {
@@ -224,14 +326,14 @@ int onApply(void* effect, void* target) {
     return result;
 }
 
-struct Build { int hit, apply, displayDamage, projectile, message, copy, swing, weaponDamage, feedback; };
+struct Build { int hit, apply, displayDamage, projectile, message, copy, swing, weaponDamage, feedback, timeSync, send, fetch, find, update; };
 // EEex function_names.db for the x64 Enhanced Editions. Check both the function
 // entries and the two weapon-effect call sites before enabling a build.
 constexpr Build builds[] = {
-    {0x39DA50,0x1ACF40,0x1E2FB0,0x22A010,0x204C60,0x155EF0,0x3B7FD0,0x38FBF0,0x398530}, // BG / BG2 2.6.6
-    {0x39DA90,0x1ACFD0,0x1E3040,0x22A0A0,0x204CF0,0x155F80,0x3B8010,0x38FC30,0x398570}, // IWD 2.6.6
-    {0x39E090,0x1AD150,0x1E31C0,0x22A270,0x204EC0,0x156100,0x3B8610,0x390230,0x398B70}, // BG / BG2 2.7.3
-    {0x39E0C0,0x1AD1D0,0x1E3240,0x22A2F0,0x204F40,0x156180,0x3B8640,0x390260,0x398BA0}  // IWD 2.7.3
+    {0x39DA50,0x1ACF40,0x1E2FB0,0x22A010,0x204C60,0x155EF0,0x3B7FD0,0x38FBF0,0x398530,0x14A0C0,0x40BC80,0x40A030,0x274F50,0x3441B0}, // BG / BG2 2.6.6
+    {0x39DA90,0x1ACFD0,0x1E3040,0x22A0A0,0x204CF0,0x155F80,0x3B8010,0x38FC30,0x398570,0x14A150,0x40C320,0x40A680,0x274FE0,0x3441F0}, // IWD 2.6.6
+    {0x39E090,0x1AD150,0x1E31C0,0x22A270,0x204EC0,0x156100,0x3B8610,0x390230,0x398B70,0x14A2D0,0x40CB20,0x40AED0,0x2751C0,0x3447F0}, // BG / BG2 2.7.3
+    {0x39E0C0,0x1AD1D0,0x1E3240,0x22A2F0,0x204F40,0x156180,0x3B8640,0x390260,0x398BA0,0x14A350,0x40D050,0x40B3B0,0x275240,0x344820}  // IWD 2.7.3
 };
 bool calls(Byte* after, Byte* fn) {
     return after[-5] == 0xE8 && after + field<int32_t>(after - 4, 0) == fn;
@@ -312,6 +414,19 @@ bool installCombatHooks(Byte* base, bool withEEex) {
             if (!queueHook(damage, onWeaponDamage, weaponDamage) ||
                 !observe(backstab, backstabFeedbackSite) || !observe(rangedBlock, rangedIneffectiveSite) ||
                 !observe(meleeBlock, meleeIneffectiveSite)) return false;
+        }
+        // TimeSynchBroadcast loads g_pChitin and then calls SendSpecificMessage.
+        // Leave local combat working when another mod has replaced a multiplayer entry.
+        auto sync = base + b.timeSync;
+        if (!std::memcmp(sync + 0xF, "\x48\x8B\x05", 3) && calls(sync + 0xA9, base + b.send) &&
+            !std::memcmp(base + b.find, "\x41\x8B\xC0\x41\xBA", 5) &&
+            !std::memcmp(base + b.fetch, "\x48\x89\x5C\x24\x18\x56\x57", 7) &&
+            !std::memcmp(base + b.update, "\x48\x89\x5C\x24\x20\x55\x56", 7)) {
+            chitin = reinterpret_cast<Byte**>(sync + 0x16 + field<int32_t>(sync, 0x12));
+            sendSpecific = reinterpret_cast<SendSpecific>(base + b.send);
+            findRemote = reinterpret_cast<FindRemote>(base + b.find);
+            if (!queueHook(base + b.fetch, onFetch, fetchMessage) ||
+                !queueHook(base + b.update, onUpdateSprite, updateSprite)) return false;
         }
         return MH_ApplyQueued() == MH_OK;
     }

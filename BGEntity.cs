@@ -32,6 +32,11 @@ namespace BGOverlay
             var spell = WinAPIBindings.ReadPointer(sprite + 0x4AE0);
             if (spell == IntPtr.Zero) return null;
             var resref = WinAPIBindings.ReadString(spell + 8, 8);
+            return ResolveCastingSpell(resref);
+        }
+
+        public (string Name, Bitmap Icon)? ResolveCastingSpell(string resref)
+        {
             if (string.IsNullOrWhiteSpace(resref) || resref.Any(c => c < 33 || c > 126)
                 || resref.IndexOfAny(System.IO.Path.GetInvalidFileNameChars()) >= 0) return null;
 

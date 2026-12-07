@@ -21,7 +21,22 @@ public sealed class MiniBuffLayer : FrameworkElement
     private readonly ConditionalWeakTable<BGEntity, Bar> bars = new();
     private readonly ConditionalWeakTable<Bitmap, BitmapSource> icons = new();
     private readonly Dictionary<int, (string Name, Bitmap Icon)> castingSpells = new();
+    private readonly Dictionary<int, (string Resref, uint GameTime)> peerCasts = new();
     private long nextSpellScan;
+
+    internal void ReceiveCast(int actor, string resref, uint gameTime)
+    {
+        if (resref.Length == 0) peerCasts.Remove(actor);
+        else
+        {
+            // Bound stale entries if actors leave the area before their cast ends.
+            if (peerCasts.Count >= 128 && !peerCasts.ContainsKey(actor))
+                peerCasts.Remove(peerCasts.MinBy(entry => entry.Value.GameTime).Key);
+            peerCasts[actor] = (resref, gameTime);
+        }
+        nextSpellScan = 0;
+    }
+
     private readonly BitmapToImageSourceConverter converter = new();
     private readonly BitmapSource missingIcon = new BitmapImage(new Uri("pack://application:,,,/icons/not_found.png"));
     internal Drawing Frame => frame;
@@ -44,7 +59,13 @@ public sealed class MiniBuffLayer : FrameworkElement
             {
                 const byte hostileCutoff = 200; // EVILCUTOFF in EA.IDS.
                 if (Configuration.HideEnemyCastingSpells && entity.EnemyAlly >= hostileCutoff) continue;
-                if (entity.ReadCastingSpell(entity.GetCurrentSpriteAddress()) is { } spell)
+                var sprite = entity.GetCurrentSpriteAddress();
+                if (sprite == IntPtr.Zero) continue;
+                var casting = entity.ReadCastingSpell(sprite);
+                if (casting == null && peerCasts.TryGetValue(entity.Id, out var peer) &&
+                    unchecked(entity.ReadGameTime() - peer.GameTime) <= 45)
+                    casting = entity.ResolveCastingSpell(peer.Resref);
+                if (casting is { } spell)
                     castingSpells[entity.Id] = spell;
             }
         }
@@ -224,6 +245,7 @@ public sealed class MiniBuffLayer : FrameworkElement
 
     internal void Clear()
     {
+        peerCasts.Clear();
         nextSpellScan = 0;
         castingSpells.Clear();
         IsIconHovered = false;

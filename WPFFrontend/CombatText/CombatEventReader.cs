@@ -17,7 +17,7 @@ internal sealed class CombatEventReader : IDisposable
     internal bool Connected => view != null;
     internal CombatEventReader(int pid) => this.pid = pid;
 
-    internal void Poll(long now, Action<CombatImpact> receive)
+    internal void Poll(long now, Action<CombatImpact> receive, Action<int, string, uint> receiveCast)
     {
         if (view == null)
         {
@@ -41,10 +41,18 @@ internal sealed class CombatEventReader : IDisposable
             Thread.MemoryBarrier();
             long tick = view.ReadInt64(offset + 8);
             int actor = view.ReadInt32(offset + 16), kind = view.ReadInt32(offset + 20), amount = view.ReadInt32(offset + 24);
-            var anchor = new Point(view.ReadSingle(offset + 28), view.ReadSingle(offset + 32));
+            const int castState = 11;
+            long spell = kind == castState ? view.ReadInt64(offset + 28) : 0;
+            var anchor = kind == castState ? default : new Point(view.ReadSingle(offset + 28), view.ReadSingle(offset + 32));
             Thread.MemoryBarrier();
-            if (view.ReadInt64(offset) == sequence && tick >= now - 500 &&
-                (uint)kind <= (uint)DamageKind.WeaponIneffective &&
+            if (view.ReadInt64(offset) != sequence || tick < now - 500) continue;
+            if (kind == castState)
+            {
+                string resref = System.Text.Encoding.Latin1.GetString(BitConverter.GetBytes(spell)).TrimEnd('\0');
+                receiveCast(actor, resref, unchecked((uint)amount));
+                continue;
+            }
+            if ((uint)kind <= (uint)DamageKind.WeaponIneffective &&
                 (amount > 0 || (DamageKind)kind is DamageKind.Miss or DamageKind.WeaponIneffective) &&
                 anchor.X is >= 0 and <= 1 && anchor.Y is >= 0 and <= 1)
                 receive(new CombatImpact(actor, (DamageKind)kind, amount, anchor));

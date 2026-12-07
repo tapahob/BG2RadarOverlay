@@ -87,7 +87,7 @@ namespace WPFFrontend
             _gameWindow = hwnd;
             _gameScreen = new GameScreen(_processHacker.Proc);
             _combatEvents = new CombatEventReader(pid);
-            _combatEvents.Poll(Environment.TickCount64, CombatLayer.Add);
+            _combatEvents.Poll(Environment.TickCount64, CombatLayer.Add, BuffLayer.ReceiveCast);
             _hasCombatEvents = _combatEvents.Connected;
             CompositionTarget.Rendering += onGameRendering;
             _frameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
@@ -587,11 +587,13 @@ namespace WPFFrontend
             long now = Environment.TickCount64;
             if (_combatEvents == null) return;
             CombatLayer.Advance(now);
-            _combatEvents.Poll(now, CombatLayer.Add);
+            _combatEvents.Poll(now, CombatLayer.Add, BuffLayer.ReceiveCast);
             _hasCombatEvents = _combatEvents.Connected;
             bool foreground = WinApiBindings.WinAPIBindings.GetForegroundWindow() == _gameWindow;
             bool showBuffs = foreground && GetAsyncKeyState(0x12) < 0; // VK_MENU covers either Alt key.
-            bool showCasting = foreground && Configuration.ShowCastingSpell && _gameScreen.IsWorldActive();
+            // The in-game layer belongs to its game window even when another player window has focus.
+            bool showCasting = Configuration.ShowCastingSpell && (foreground || (_insideGame && !IsIconic(_gameWindow)))
+                && _gameScreen.IsWorldActive();
             var viewport = Rect.Empty;
             bool needsViewport = CombatLayer.HasEffects || showBuffs || showCasting;
             if (needsViewport && _insideGame)

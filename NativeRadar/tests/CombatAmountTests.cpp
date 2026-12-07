@@ -33,6 +33,94 @@ void require(bool ok, const char* scenario) {
     if (!ok) throw std::runtime_error(scenario);
 }
 
+// Two clients with different cameras and object IDs, connected at the same
+// SendSpecificMessage / FetchMessage boundary used by the game.
+void checkPeerEvents() {
+    Actor sender, receiver;
+    Byte fakeChitin[0x1098]{};
+    auto singleton = &fakeChitin[0];
+    chitin = &singleton;
+    auto net = fakeChitin + 0x218;
+    setField(net, 0xB1, Byte(1));
+    setField(fakeChitin, 0x1090, &receiver.game[0]);
+    setField(net, 0x15C, 41);
+    setField(sender.sprite, 0x50, 41);
+    setField(sender.sprite, 0x54, 321);
+    setField(sender.area, 0x5C8 + 0xC0, 1000); // target off the sender's screen
+    setField(receiver.area, 0x5C8 + 0xC0, 200);
+    std::memcpy(sender.area + 0x204, "AR0602", 6);
+    std::memcpy(receiver.area + 0x204, "AR0602", 6);
+
+    static std::array<Byte, 3 + sizeof(PeerEvent)> packet;
+    static unsigned sends;
+    sendSpecific = [](void*, const void*, unsigned flags, Byte type, Byte subtype, const void* data, unsigned size) -> Byte {
+        require(flags == 0x100 && size == sizeof(PeerEvent), "broadcast exactly one event to other players");
+        packet[0] = 0xff;
+        packet[1] = type;
+        packet[2] = subtype;
+        std::memcpy(packet.data() + 3, data, size);
+        ++sends;
+        return 1;
+    };
+    findRemote = [](void*, int player, int object, int* actor) {
+        if (player != 41 || object != 321) return 0;
+        *actor = 73;
+        return 1;
+    };
+    fetchMessage = [](void*, int*, int*, unsigned* size) {
+        *size = unsigned(packet.size());
+        return packet.data();
+    };
+    auto deliver = [&] {
+        unsigned size;
+        int from = 0, to = 1;
+        require(onFetch(net, &from, &to, &size) == packet.data(), "return original game message");
+        return events.slots[(events.cursor - 1) % 128].event;
+    };
+    auto before = events.cursor;
+    for (auto kind : {Miss, Critical, Fire, Normal, BackstabCritical, WeaponIneffective}) {
+        int amount = kind == Miss || kind == WeaponIneffective ? 0 : 19;
+        auto count = sends;
+        publish(sender.sprite, kind, amount);
+        auto impact = deliver();
+        require(sends == count + 1 && events.cursor == ++before && impact.actor == 73 &&
+            impact.kind == kind && impact.damage == amount && impact.x == 0.25f,
+            "off-screen attack delivered once in receiver coordinates without rebroadcast");
+    }
+    receiver.area[0x204] = 'X';
+    deliver();
+    receiver.area[0x204] = 'A';
+    receivePeer(packet.data(), 3, receiver.game);
+    packet[1] = 0;
+    deliver();
+    require(events.cursor == before, "ignore another area, truncated payload and unrelated traffic");
+
+    Byte caster[0x4AE8]{}, spell[16]{};
+    std::memcpy(caster, sender.sprite, sizeof(sender.sprite));
+    std::memcpy(spell + 8, "SPPR103", 7);
+    setField(caster, 0x4998, 1);
+    setField(caster, 0x4AE0, &spell[0]);
+    updateSprite = [](void*) {};
+    auto count = sends;
+    setField(caster, 0x50, 42);
+    onUpdateSprite(caster);
+    require(sends == count, "a replica does not announce a cast");
+    setField(caster, 0x50, 41);
+    onUpdateSprite(caster);
+    auto casting = deliver();
+    require(sends == count + 1 && casting.kind == CastState && casting.actor == 73 &&
+        !std::memcmp(&casting.x, "SPPR103", 8), "deliver Cure Light Wounds to the remote caster label");
+    setField(caster, 0x4998, 0);
+    onUpdateSprite(caster);
+    auto ended = deliver();
+    require(sends == count + 2 && ended.kind == CastState && field<uint64_t>(&ended, offsetof(Event, x)) == 0,
+        "an interrupted or finished cast clears the remote label");
+    setField(net, 0xB1, Byte(0));
+    publish(sender.sprite, Miss, 0);
+    require(sends == count + 2, "single-player combat sends no network traffic");
+    chitin = nullptr;
+}
+
 // Optional integration check against a supported game executable mapped as an
 // image in this test process. No game code is executed and the file is read-only.
 void checkGameImage(const wchar_t* path) {
@@ -48,6 +136,8 @@ void checkGameImage(const wchar_t* path) {
     require(installCombatHooks(base, false) && copyEffect && projectileAdd && messageAdd,
         "full tracking remains available after restoring the clean image");
     require(MH_Uninitialize() == MH_OK, "restore vanilla hooks");
+    require(chitin && sendSpecific && fetchMessage && findRemote && updateSprite, "multiplayer hooks match game image");
+    chitin = nullptr;
     FreeLibrary(image);
 }
 }
@@ -211,4 +301,5 @@ int wmain(int argc, wchar_t** argv) {
     setField(attacker, 0x38, Byte(2));
     combatFeedback(attacker, 0x25, 0, actor.sprite, 0, -1, 0, &forwarded);
     require(events.cursor == beforeBlock + 2, "friendly ineffective attack still shows on a party member");
+    checkPeerEvents();
 }
