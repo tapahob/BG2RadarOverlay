@@ -37,10 +37,16 @@ The folder does not matter anymore, the game would be detected automatically onc
 
 The packaged radar checks the latest stable GitHub release at startup and every six hours
 while running. It downloads the release in the background and verifies the archive against
-GitHub's SHA-256 digest. The next time you open Radar, manually or from the game, the
-original executable starts the prepared version. This also works offline. Keep the original
-installation folder and shortcuts in place. The update cache lives under
-`%ProgramFiles%\BG2RadarOverlay\Updates` and extraction uses Windows' built-in `tar.exe`.
+GitHub's SHA-256 digest. The archive is saved in `Updates` beside the executable you
+originally launched. The next time you open Radar, manually or from the game, it uses
+Windows' built-in `tar.exe` to install the prepared version in that same installation
+folder. This also works offline, and existing shortcuts keep working.
+
+If you're upgrading from a version that used Program Files, launch Radar from the folder
+where you extracted it. The old updater downloads the transition release to its old cache
+one last time. That release updates your original installation and restarts Radar there.
+Once running outside the old folder, Radar removes `%ProgramFiles%\BG2RadarOverlay` and
+records the cleanup for this computer. If a file is locked, it retries on a later launch.
 
 For fullscreen BG2EE on Windows, the optional native module draws the radar inside the game. See the [in-game renderer setup](NativeRadar/README.md).
 
