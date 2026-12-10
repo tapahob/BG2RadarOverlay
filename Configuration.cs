@@ -13,6 +13,7 @@ using WinApiBindings;
 namespace BGOverlay
 {
     public enum CombatTrajectory { Up, ArcRight, Parabola, ArcLeft, Diagonal, Wave, Fan }
+    public enum SpellFontStyle { SilverEngraving, LightBone, WhiteStone, FineSilver }
     public enum CombatEasing { CircOut, QuadOut, CubicOut, SineOut, CubicInOut, QuadIn, QuartOut, ExpoOut, BackOut, SpringOut, SmoothStep, Linear }
 
     public static class Configuration
@@ -91,6 +92,8 @@ namespace BGOverlay
         public static bool AnimateCharacterCardNumbers { get; set; } = true;
         public static bool ShowPockets { get; set; } = true;
         public static bool ShowCombatText { get; set; } = true;
+        public static bool HideSpellForecast { get; set; }
+        public static bool NerdMode { get; set; }
         public static bool ShowCastingSpell { get; set; } = true;
         public static bool HideEnemyCastingSpells { get; set; } = false;
         private const int DefaultCombatScaleBonus = 30;
@@ -102,6 +105,7 @@ namespace BGOverlay
         public static int CombatTextSpeed { get; set; } = 100;
         public static int CombatTextPush { get; set; } = 50;
         public static CombatTrajectory CombatTextPath { get; set; } = CombatTrajectory.Up;
+        public static SpellFontStyle SpellLabelStyle { get; set; } = SpellFontStyle.SilverEngraving;
         public static CombatEasing CombatTextEasing { get; set; } = CombatEasing.CircOut;
         public static string Font1 { get; set; }
         public static string Font2 { get; set; }
@@ -223,6 +227,8 @@ namespace BGOverlay
                 $"AnimateCharacterCardNumbers={AnimateCharacterCardNumbers}",
                 $"ShowPockets={ShowPockets}",
                 $"ShowCombatText={ShowCombatText}",
+                $"HideSpellForecast={HideSpellForecast}",
+                $"NerdMode={NerdMode}",
                 $"ShowCastingSpell={ShowCastingSpell}",
                 $"HideEnemyCastingSpells={HideEnemyCastingSpells}",
                 $"CombatTextScale={CombatTextScale}",
@@ -233,6 +239,7 @@ namespace BGOverlay
                 $"CombatTextSpeed={CombatTextSpeed}",
                 $"CombatTextPush={CombatTextPush}",
                 $"CombatTextPath={CombatTextPath}",
+                $"SpellLabelStyle={SpellLabelStyle}",
                 $"CombatTextEasing={CombatTextEasing}",
                 $"Font1={Font1}",
                 $"Font2={Font2}",
@@ -320,6 +327,8 @@ namespace BGOverlay
                 AnimateCharacterCardNumbers = getProperty(nameof(AnimateCharacterCardNumbers), "true").Equals("true");
                 ShowPockets = getProperty(nameof(ShowPockets), "true").Equals("true");
                 ShowCombatText = getProperty(nameof(ShowCombatText), "true").Equals("true");
+                HideSpellForecast = getProperty(nameof(HideSpellForecast), "false").Equals("true");
+                NerdMode = getProperty(nameof(NerdMode), "false").Equals("true");
                 ShowCastingSpell = getProperty(nameof(ShowCastingSpell), "true").Equals("true");
                 HideEnemyCastingSpells = getProperty(nameof(HideEnemyCastingSpells), "false").Equals("true");
                 CombatTextScale = ReadPercent(nameof(CombatTextScale), 40, 1, 150);
@@ -330,6 +339,7 @@ namespace BGOverlay
                 CombatTextSpeed = ReadPercent(nameof(CombatTextSpeed), 100, 1, 200);
                 CombatTextPush = ReadPercent(nameof(CombatTextPush), 50, 0, 300);
                 CombatTextPath = ReadChoice(nameof(CombatTextPath), CombatTrajectory.Up);
+                SpellLabelStyle = ReadChoice(nameof(SpellLabelStyle), SpellFontStyle.SilverEngraving);
                 CombatTextEasing = ReadChoice(nameof(CombatTextEasing), CombatEasing.CircOut);
                 Font1               = getProperty("Font1", "Segoe Print");
                 Font2               = getProperty("Font2", "Ink Free");

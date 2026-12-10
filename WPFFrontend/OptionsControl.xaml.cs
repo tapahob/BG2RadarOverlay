@@ -126,8 +126,11 @@ namespace WPFFrontend
             this.AnimateEnemyListNumbers.Click += updateConfig;
             this.AnimateCharacterCardNumbers.Click += updateConfig;
             AddCombatChoices<CombatTrajectory>(CombatPath);
+            AddCombatChoices<SpellFontStyle>(SpellStylePicker);
             AddCombatChoices<CombatEasing>(CombatEasingPicker);
             ShowCombatText.Click += updateConfig;
+            HideSpellForecast.Click += updateConfig;
+            NerdMode.Click += updateConfig;
             ShowCastingSpell.Click += updateConfig;
             HideEnemyCastingSpells.Click += updateConfig;
             CombatScale.ValueChanged += updateConfig;
@@ -138,6 +141,7 @@ namespace WPFFrontend
             CombatSpeed.ValueChanged += updateConfig;
             CombatPush.ValueChanged += updateConfig;
             CombatPath.SelectionChanged += updateConfig;
+            SpellStylePicker.SelectionChanged += updateConfig;
             CombatEasingPicker.SelectionChanged += updateConfig;
             this.UseShiftClick.Click        += updateConfig;
             this.ShowPockets.Click          += updateConfig;
@@ -576,6 +580,8 @@ namespace WPFFrontend
             Configuration.AnimateEnemyListNumbers = this.AnimateEnemyListNumbers.IsChecked == true;
             Configuration.AnimateCharacterCardNumbers = this.AnimateCharacterCardNumbers.IsChecked == true;
             Configuration.ShowCombatText = ShowCombatText.IsChecked == true;
+            Configuration.HideSpellForecast = HideSpellForecast.IsChecked == true;
+            Configuration.NerdMode = NerdMode.IsChecked == true;
             Configuration.ShowCastingSpell = ShowCastingSpell.IsChecked == true;
             Configuration.HideEnemyCastingSpells = HideEnemyCastingSpells.IsChecked == true;
             Configuration.CombatTextScale = (int)CombatScale.Value;
@@ -586,6 +592,7 @@ namespace WPFFrontend
             Configuration.CombatTextSpeed = (int)CombatSpeed.Value;
             Configuration.CombatTextPush = (int)CombatPush.Value;
             if (CombatPath.SelectedValue is CombatTrajectory path) Configuration.CombatTextPath = path;
+            if (SpellStylePicker.SelectedValue is SpellFontStyle style) Configuration.SpellLabelStyle = style;
             if (CombatEasingPicker.SelectedValue is CombatEasing easing) Configuration.CombatTextEasing = easing;
             Configuration.UseShiftClick       = (bool)this.UseShiftClick.IsChecked;
             Configuration.ShowPockets         = this.ShowPockets.IsChecked == true;
@@ -959,6 +966,8 @@ namespace WPFFrontend
                 this.AnimateEnemyListNumbers.IsChecked = Configuration.AnimateEnemyListNumbers;
                 this.AnimateCharacterCardNumbers.IsChecked = Configuration.AnimateCharacterCardNumbers;
                 ShowCombatText.IsChecked = Configuration.ShowCombatText;
+                HideSpellForecast.IsChecked = Configuration.HideSpellForecast;
+                NerdMode.IsChecked = Configuration.NerdMode;
                 ShowCastingSpell.IsChecked = Configuration.ShowCastingSpell;
                 HideEnemyCastingSpells.IsChecked = Configuration.HideEnemyCastingSpells;
                 CombatScale.Value = Configuration.CombatTextScale;
@@ -969,6 +978,7 @@ namespace WPFFrontend
                 CombatSpeed.Value = Configuration.CombatTextSpeed;
                 CombatPush.Value = Configuration.CombatTextPush;
                 CombatPath.SelectedValue = Configuration.CombatTextPath;
+                SpellStylePicker.SelectedValue = Configuration.SpellLabelStyle;
                 CombatEasingPicker.SelectedValue = Configuration.CombatTextEasing;
                 this.UseShiftClick.IsChecked        = Configuration.UseShiftClick;
                 this.ShowPockets.IsChecked          = Configuration.ShowPockets;

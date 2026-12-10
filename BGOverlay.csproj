@@ -108,6 +108,8 @@
     <Compile Include="Resources\TLKEntry.cs" />
     <Compile Include="SpellIconEntry.cs" />
     <Compile Include="Readers\SPLReader.cs" />
+    <Compile Include="Readers\SpellAbility.cs" />
+    <Compile Include="Readers\SpellArea.cs" />
     <Compile Include="Readers\TLKReader.cs" />
     <Compile Include="TwitchIntegration\TwitchRelayClient.cs" />
     <Compile Include="WinAPIBindings.cs" />

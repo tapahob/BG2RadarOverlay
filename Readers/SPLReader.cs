@@ -9,6 +9,26 @@ namespace BGOverlay
     public class SPLReader
     {
         private readonly Lazy<Bitmap> castingIcon;
+        private readonly Lazy<SpellAbility[]> abilities;
+        public int School { get; }
+        public int SecondaryType { get; }
+        public int SpellType { get; }
+        public int SpellLevel { get; }
+        public bool Hostile { get; }
+        public string ResRef { get; }
+
+        public SpellAbility ForLevel(int level)
+        {
+            var headers = abilities?.Value;
+            if (headers == null || headers.Length == 0) return null;
+            var selected = headers[0];
+            foreach (var header in headers)
+            {
+                if (header.MinimumLevel > level) break;
+                selected = header;
+            }
+            return selected;
+        }
 
         public SPLReader(ResourceManager resourceManager, string splFilename)
         {
@@ -17,6 +37,14 @@ namespace BGOverlay
             Name1 = resourceManager.GetStrRefText(BitConverter.ToInt32(spell, 0x08));
             Name2 = resourceManager.GetStrRefText(BitConverter.ToInt32(spell, 0x0C));
             IconBAM = HeaderIcon(spell);
+            School = spell[0x25];
+            ResRef = System.IO.Path.GetFileNameWithoutExtension(splFilename).ToUpperInvariant();
+            SpellType = BitConverter.ToUInt16(spell, 0x1C);
+            SpellLevel = BitConverter.ToInt32(spell, 0x34);
+            Hostile = (BitConverter.ToInt32(spell, 0x18) & 0x400) != 0;
+            SecondaryType = spell[0x27];
+            // Only targeting needs the ability effects. Icon-only readers retain no SPL bytes.
+            abilities = new Lazy<SpellAbility[]>(() => SpellAbility.Read(resourceManager, ResRef));
             SpellDescription = resourceManager.GetStrRefText(BitConverter.ToInt32(spell, 0x50));
 
             var abilityIcon = ReadAbilityIcon(spell);

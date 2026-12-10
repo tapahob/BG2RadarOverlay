@@ -123,6 +123,58 @@ namespace BGOverlay
         }
 
         private readonly object localizedReadersGate = new object();
+        private Dictionary<int, string> projectileFiles;
+
+        internal SpellProjectile ReadSpellProjectile(int projectile)
+        {
+            lock (localizedReadersGate)
+            {
+                if (projectileFiles == null)
+                {
+                    projectileFiles = new Dictionary<int, string>();
+                    var ids = ReadResource("PROJECTL.IDS");
+                    if (ids != null)
+                    {
+                        foreach (var line in Encoding.ASCII.GetString(ids).Split('\n'))
+                        {
+                            var fields = line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries);
+                            if (fields.Length < 2) continue;
+                            string token = fields[0];
+                            bool hex = token.StartsWith("0x", StringComparison.OrdinalIgnoreCase);
+                            if (int.TryParse(hex ? token.Substring(2) : token,
+                                hex ? System.Globalization.NumberStyles.HexNumber : System.Globalization.NumberStyles.Integer,
+                                System.Globalization.CultureInfo.InvariantCulture, out int index) &&
+                                fields[1].Length <= 8 && fields[1].IndexOfAny(Path.GetInvalidFileNameChars()) < 0)
+                                projectileFiles[index] = fields[1].ToUpperInvariant() + ".PRO";
+                        }
+                    }
+                }
+                // SPL abilities use MISSILE.IDS numbering, one above PROJECTL.IDS.
+                int id = projectile - 1;
+                if (projectileFiles.TryGetValue(id, out string file))
+                {
+                    var pro = ReadResource(file);
+                    if (pro != null && pro.Length >= 0x30 && Encoding.ASCII.GetString(pro, 0, 8) == "PRO V1.0")
+                    {
+                        bool explosion = BitConverter.ToUInt16(pro, 8) == 3 && pro.Length >= 0x21C;
+                        int impact = explosion ? BitConverter.ToUInt16(pro, 0x21A) : id;
+                        bool repeats = explosion && (pro[0x216] > 1 || (pro[0x201] & 3) != 0);
+                        int hits = 1;
+                        var member = pro;
+                        while (member != null && member.Length >= 0x30 && BitConverter.ToUInt16(member, 8) == 2 &&
+                            (BitConverter.ToUInt32(member, 0x2C) & 0x4400) == 0x400 && hits <= id)
+                        {
+                            member = projectileFiles.TryGetValue(id - hits, out string previous) ? ReadResource(previous) : null;
+                            hits++;
+                        }
+                        return new SpellProjectile { Area = SpellArea.FromProjectile(pro), Hits = hits, Impact = impact,
+                            Explosion = explosion, IgnoreCenter = (pro[0xC] & 16) != 0, Repeats = repeats };
+                    }
+                }
+                // Hardcoded Magic_Missiles_1 through Magic_Missiles_11 in MISSILE.IDS.
+                return new SpellProjectile { Impact = id, Hits = projectile >= 68 && projectile <= 78 ? projectile - 67 : 1 };
+            }
+        }
 
         private readonly Dictionary<uint, (int NameRef, string Bam)> portraitIcons =
             new Dictionary<uint, (int, string)>();
@@ -325,6 +377,79 @@ namespace BGOverlay
                     effectSourceItems[filename] = item;
                 }
                 return item;
+            }
+        }
+
+        internal string[][] ReadTable(string file)
+        {
+            var bytes = ReadResource(file);
+            return bytes == null ? Array.Empty<string[]>() : Encoding.ASCII.GetString(bytes)
+                .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
+                .Select(line => line.Split(new[] { "//" }, StringSplitOptions.None)[0].Trim())
+                .Where(line => line.Length > 0)
+                .Select(line => line.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).ToArray();
+        }
+
+        private string[][] spellProtectionRules;
+        private string[][] kits;
+        private readonly Dictionary<string, int?> firstSlotLevels = new Dictionary<string, int?>();
+
+        public int ResolveKitMask(int kit)
+        {
+            if ((kit & 0x4000) == 0 || kit == 0x4000) return kit;
+            lock (localizedReadersGate)
+            {
+                if (kits == null) kits = ReadTable("KITLIST.2DA");
+                int column = kits.Length > 2 ? Array.FindIndex(kits[2], x =>
+                    string.Equals(x, "UNUSABLE", StringComparison.OrdinalIgnoreCase)) + 1 : 0;
+                int row = kit & ~0x4000;
+                if (column <= 0 || row < 0 || row >= kits.Length - 3 || kits[row + 3].Length <= column) return 0;
+                var value = kits[row + 3][column];
+                return value.StartsWith("0x", StringComparison.OrdinalIgnoreCase) && int.TryParse(value.Substring(2),
+                    System.Globalization.NumberStyles.HexNumber, System.Globalization.CultureInfo.InvariantCulture, out int mask)
+                    ? mask : 0;
+            }
+        }
+
+        public int? FirstPriestSlotLevel(CREReader.CLASS cls)
+        {
+            string file = cls == CREReader.CLASS.PALADIN ? "MXSPLPAL.2DA" : "MXSPLRAN.2DA";
+            lock (localizedReadersGate)
+            {
+                if (!firstSlotLevels.TryGetValue(file, out var first))
+                {
+                    var table = ReadTable(file);
+                    int column = table.Length > 2 ? Array.IndexOf(table[2], "1") + 1 : 0;
+                    if (column > 0)
+                        foreach (var row in table.Skip(3))
+                            if (row.Length > column && int.TryParse(row[0], out int level) && level > 0 &&
+                                int.TryParse(row[column], out int slots) && slots > 0 && (!first.HasValue || level < first))
+                                first = level;
+                    firstSlotLevels[file] = first;
+                }
+                return first;
+            }
+        }
+
+        private readonly Dictionary<string, SpellAbility[]> itemUseAbilities = new Dictionary<string, SpellAbility[]>(StringComparer.OrdinalIgnoreCase);
+
+        public SpellAbility ItemUseAbility(string resref, int index)
+        {
+            if (index < 0) return null;
+            lock (localizedReadersGate)
+            {
+                if (!itemUseAbilities.TryGetValue(resref, out var abilities))
+                    itemUseAbilities[resref] = abilities = SpellAbility.Read(this, resref.ToUpperInvariant(), true);
+                return index < abilities.Length ? abilities[index] : null;
+            }
+        }
+
+        internal string[] SpellProtectionRule(int index)
+        {
+            lock (localizedReadersGate)
+            {
+                if (spellProtectionRules == null) spellProtectionRules = ReadTable("SPLPROT.2DA");
+                return index >= 0 && index < spellProtectionRules.Length - 3 ? spellProtectionRules[index + 3] : null;
             }
         }
 

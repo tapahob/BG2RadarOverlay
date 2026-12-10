@@ -15,6 +15,7 @@ namespace WPFFrontend;
 public sealed class MiniBuffLayer : FrameworkElement
 {
     private readonly ActorProjection projection = new();
+    private readonly SpellLabelRenderer spellLabels = new();
     private readonly DrawingGroup frame = new();
     private sealed record BuffIcon(Rect Bounds, string Name, uint Expires);
     private sealed record Bar(DrawingGroup Drawing, BuffIcon[] Icons);
@@ -42,7 +43,7 @@ public sealed class MiniBuffLayer : FrameworkElement
     internal Drawing Frame => frame;
     internal bool IsIconHovered { get; private set; }
 
-    internal void Paint(Rect viewport, IReadOnlyList<BGEntity> actors, bool showBuffs, bool showCasting, Point? pointer, double scale)
+    internal void Paint(Rect viewport, IReadOnlyList<BGEntity> actors, bool showBuffs, bool showCasting, Point? pointer, double scale, SpellPreview spellPreview)
     {
         // Poll the simulation for spell changes separately from positioning the visible labels.
         long now = Environment.TickCount64;
@@ -69,7 +70,7 @@ public sealed class MiniBuffLayer : FrameworkElement
                     castingSpells[entity.Id] = spell;
             }
         }
-        if (!showBuffs && castingSpells.Count == 0)
+        if (!showBuffs && castingSpells.Count == 0 && (spellPreview == null || !pointer.HasValue))
         {
             IsIconHovered = false;
             if (frame.Children.Count > 0) frame.Children.Clear();
@@ -92,7 +93,9 @@ public sealed class MiniBuffLayer : FrameworkElement
         foreach (var entity in actors)
         {
             bool casting = castingSpells.TryGetValue(entity.Id, out var spell);
-            if (!showBuffs && !casting) continue;
+            string saveLabel = null;
+            if (pointer.HasValue) spellPreview?.Overhead?.TryGetValue(entity.Id, out saveLabel);
+            if (!showBuffs && !casting && saveLabel == null) continue;
             var actor = entity.GetCurrentSpriteAddress();
             if (!projection.TryLocate(actor, out int x, out int y, out int width, out int height)
                 || x < 0 || x >= width || y < 0 || y >= height) continue;
@@ -103,16 +106,18 @@ public sealed class MiniBuffLayer : FrameworkElement
             // while position and zoom continue to follow the current game frame.
             var bar = showBuffs ? bars.GetValue(entity, BuildBar) : null;
             if (bar?.Icons.Length == 0) bar = null;
-            if (bar == null && !casting) continue;
+            if (bar == null && !casting && saveLabel == null) continue;
             var animation = ReadPointer(actor + 0x3C40);
             int overhead = animation == IntPtr.Zero ? 0 : ReadInt32(animation + 0x1C);
             if (overhead <= 0) overhead = 44;
             double sx = viewport.Width / width, sy = viewport.Height / height;
             var origin = new Vector(viewport.Left + x * sx, viewport.Top + (y - overhead) * sy - 16);
+            var bottom = origin.Y + (bar?.Drawing.Bounds.Top ?? 0) * buffScale;
+            if (saveLabel != null)
+                bottom = DrawCast(dc, viewport, saveLabel, null, origin.X, bottom, textDpi, forecast: true);
             if (casting)
             {
                 // Buff rows grow upwards. Keep the spell above the top row.
-                var bottom = origin.Y + (bar?.Drawing.Bounds.Top ?? 0) * buffScale;
                 DrawCast(dc, viewport, spell.Name, spell.Icon, origin.X, bottom, textDpi);
             }
             if (bar == null) continue;
@@ -140,6 +145,15 @@ public sealed class MiniBuffLayer : FrameworkElement
             DrawTooltip(dc, viewport, pointer.Value,
                 BuffControl.TooltipText(hovered.Name, hovered.Expires, hoveredActor.ReadGameTime()),
                 textDpi, 1, abovePointer: true);
+        else if (spellPreview?.Tooltip != null && pointer.HasValue)
+        {
+            const double padding = 6;
+            var label = spellLabels.Get(spellPreview.Tooltip, 14,
+                Math.Clamp(viewport.Width - 2 * padding, 1, 300), int.MaxValue, textDpi);
+            var bounds = TooltipBounds(viewport, pointer.Value, label.Width + 2 * padding,
+                label.Height + 2 * padding, 1, abovePointer: true);
+            label.Draw(dc, bounds.Left + padding, bounds.Top + padding);
+        }
         dc.Pop();
         dc.Pop();
     }
@@ -195,41 +209,45 @@ public sealed class MiniBuffLayer : FrameworkElement
         dc.DrawImage(image, new Rect(left + (size - width) / 2, top + (size - height) / 2, width, height));
     }
 
-    private void DrawCast(DrawingContext dc, Rect viewport, string spell, Bitmap icon, double x, double bottom, double textDpi)
+    private double DrawCast(DrawingContext dc, Rect viewport, string spell, Bitmap icon, double x, double bottom, double textDpi, bool forecast = false)
     {
         const double pad = 4, iconSize = 18, gap = 4;
         double iconSpace = icon == null ? 0 : iconSize + gap;
-        var text = new FormattedText(spell, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-            tooltipFont, 14, Brushes.PaleGoldenrod, textDpi)
-        {
-            MaxTextWidth = Math.Clamp(viewport.Width - 2 * pad - iconSpace, 1, 280),
-            MaxLineCount = 2,
-            Trimming = TextTrimming.CharacterEllipsis
-        };
+        var text = spellLabels.Get(spell, forecast ? 14 : 17,
+            Math.Clamp(viewport.Width - 2 * pad - iconSpace, 1, 280), forecast ? int.MaxValue : 2, textDpi);
         double width = text.Width + 2 * pad + iconSpace;
         double height = Math.Max(text.Height, icon == null ? 0 : iconSize) + pad;
         double left = Math.Max(viewport.Left, Math.Min(x - width / 2, viewport.Right - width));
         double top = Math.Max(viewport.Top, bottom - height - 2);
-        dc.DrawRoundedRectangle(Brushes.Black, null, new Rect(left, top, width, height), 3, 3);
+        if (!forecast)
+            dc.DrawRoundedRectangle(Brushes.Black, null, new Rect(left, top, width, height), 3, 3);
         if (icon != null)
         {
             var image = icons.GetValue(icon,
                 b => (BitmapSource)converter.Convert(b, typeof(BitmapSource), null, null));
             DrawIcon(dc, image, left + pad, top + (height - iconSize) / 2, iconSize);
         }
-        dc.DrawText(text, new Point(left + pad + iconSpace, top + (height - text.Height) / 2));
+        text.Draw(dc, left + pad + iconSpace, top + (height - text.Height) / 2);
+        return top;
     }
 
     internal static void DrawTooltip(DrawingContext dc, Rect viewport, Point mouse, string content,
         double pixelsPerDip, double scale, bool abovePointer = false)
     {
-        double padding = 6 * scale, offset = 14 * scale;
+        double padding = 6 * scale;
         var text = new FormattedText(content, CultureInfo.CurrentUICulture,
             FlowDirection.LeftToRight, tooltipFont, 13 * scale, Brushes.White, pixelsPerDip)
         {
             MaxTextWidth = Math.Clamp(viewport.Width - 2 * padding, 1, 300 * scale)
         };
-        double width = text.Width + 2 * padding, height = text.Height + 2 * padding;
+        var bounds = TooltipBounds(viewport, mouse, text.Width + 2 * padding, text.Height + 2 * padding, scale, abovePointer);
+        dc.DrawRoundedRectangle(Brushes.Black, null, bounds, 3 * scale, 3 * scale);
+        dc.DrawText(text, new Point(bounds.Left + padding, bounds.Top + padding));
+    }
+
+    private static Rect TooltipBounds(Rect viewport, Point mouse, double width, double height, double scale, bool abovePointer)
+    {
+        double offset = 14 * scale;
         double left = Math.Max(viewport.Left, Math.Min(mouse.X + offset, viewport.Right - width));
         double top = mouse.Y + offset + height <= viewport.Bottom ? mouse.Y + offset
             : Math.Max(viewport.Top, mouse.Y - offset - height);
@@ -241,8 +259,7 @@ public sealed class MiniBuffLayer : FrameworkElement
             else
                 top = Math.Min(mouse.Y + 48 * scale, Math.Max(viewport.Top, viewport.Bottom - height));
         }
-        dc.DrawRoundedRectangle(Brushes.Black, null, new Rect(left, top, width, height), 3 * scale, 3 * scale);
-        dc.DrawText(text, new Point(left + padding, top + padding));
+        return new Rect(left, top, width, height);
     }
 
     internal void Clear()

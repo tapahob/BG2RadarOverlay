@@ -36,6 +36,9 @@ namespace BGOverlay
         // A completed scan for the overhead display, including actors hidden from the radar list.
         private volatile BGEntity[] overheadActors = Array.Empty<BGEntity>();
         public IReadOnlyList<BGEntity> OverheadActors => overheadActors;
+        // The selected caster can be off screen, or hidden by the radar list filters.
+        private volatile BGEntity[] targetingActors = Array.Empty<BGEntity>();
+        public IReadOnlyList<BGEntity> TargetingActors => targetingActors;
 
         private List<BGEntity> entityListTemp = new List<BGEntity>();
         private List<BGEntity> allEntities    = new List<BGEntity>();
@@ -297,6 +300,7 @@ namespace BGOverlay
             entityList = entityListTemp;
 
             overheadActors = allEntities.Where(clip).ToArray();
+            targetingActors = allEntities.ToArray();
             if (allEntities.Count == 0)
             {
                 entityListPtr = entityListPtr == staticEntityList27 ? staticEntityList26 : staticEntityList27;
@@ -347,6 +351,7 @@ namespace BGOverlay
         public void Init()
         {
             overheadActors = Array.Empty<BGEntity>();
+            targetingActors = Array.Empty<BGEntity>();
             Logger.Init();
             Logger.Info("Waiting for game process ...");
             

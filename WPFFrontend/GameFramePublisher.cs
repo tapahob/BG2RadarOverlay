@@ -23,6 +23,8 @@ namespace WPFFrontend
         private int _maxFrameSide;
         private int _framePid, _revision;
         private IntPtr _gameWindow;
+        private SpellPreview _spellPreview;
+        private long _nextSpellPreview;
         private DispatcherTimer _frameTimer;
         private MemoryMappedFile _frameMap;
         private MemoryMappedViewAccessor _frameView;
@@ -101,6 +103,8 @@ namespace WPFFrontend
             _combatEvents = null;
             _hasCombatEvents = false;
             _framePid = 0;
+            _spellPreview = null;
+            _nextSpellPreview = 0;
             CombatLayer.Clear();
             BuffLayer.Clear();
             updateDesktopBuffCursor(false);
@@ -592,10 +596,22 @@ namespace WPFFrontend
             bool foreground = WinApiBindings.WinAPIBindings.GetForegroundWindow() == _gameWindow;
             bool showBuffs = foreground && GetAsyncKeyState(0x12) < 0; // VK_MENU covers either Alt key.
             // The in-game layer belongs to its game window even when another player window has focus.
-            bool showCasting = Configuration.ShowCastingSpell && (foreground || (_insideGame && !IsIconic(_gameWindow)))
-                && _gameScreen.IsWorldActive();
+            var world = foreground || (Configuration.ShowCastingSpell && _insideGame && !IsIconic(_gameWindow))
+                ? _gameScreen.ActiveWorldGame() : IntPtr.Zero;
+            bool showCasting = Configuration.ShowCastingSpell && world != IntPtr.Zero;
+            if (Configuration.HideSpellForecast || !foreground || world == IntPtr.Zero)
+            {
+                _spellPreview = null;
+                _nextSpellPreview = 0;
+            }
+            else if (now >= _nextSpellPreview)
+            {
+                _spellPreview = _gameScreen.SpellTargetPreview(world, _processHacker);
+                _nextSpellPreview = now + 40;
+            }
             var viewport = Rect.Empty;
-            bool needsViewport = CombatLayer.HasEffects || showBuffs || showCasting;
+            bool showPreview = _spellPreview != null;
+            bool needsViewport = CombatLayer.HasEffects || showBuffs || showCasting || showPreview;
             if (needsViewport && _insideGame)
                 viewport = new Rect(MainCanvas.RenderSize);
             else if (needsViewport && _gameWindow == WinApiBindings.WinAPIBindings.GetForegroundWindow()
@@ -607,17 +623,19 @@ namespace WPFFrontend
                         MainCanvas.PointFromScreen(new Point(origin.X + client.Right, origin.Y + client.Bottom)));
             }
             CombatLayer.Paint(viewport);
-            if ((showCasting || showBuffs) && !viewport.IsEmpty && viewport.Width > 0 && viewport.Height > 0)
+            if ((showCasting || showBuffs || showPreview) && !viewport.IsEmpty && viewport.Width > 0 && viewport.Height > 0)
             {
                 Point? pointer = null;
-                if (showBuffs)
+                if (showBuffs || showPreview)
                 {
                     var cursor = System.Windows.Forms.Cursor.Position;
                     var local = MainCanvas.PointFromScreen(new Point(cursor.X, cursor.Y));
                     if (viewport.Contains(local) && MainCanvas.InputHitTest(local) == null
                         && !isGameOptionsInput(cursor.X, cursor.Y)) pointer = local;
                 }
-                BuffLayer.Paint(viewport, _processHacker.OverheadActors, showBuffs, showCasting, pointer, RadarPanelScale.ScaleX);
+                var actors = _spellPreview?.Overhead == null ? _processHacker.OverheadActors : _processHacker.TargetingActors;
+                BuffLayer.Paint(viewport, actors, showBuffs, showCasting, pointer,
+                    RadarPanelScale.ScaleX, _spellPreview);
             }
             else
                 BuffLayer.Clear();

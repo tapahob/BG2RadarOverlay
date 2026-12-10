@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Linq;
 using System.Text;
 using BGOverlay.Resources;
+using Entry = BGOverlay.SpellEffect;
 
 namespace BGOverlay
 {
@@ -113,28 +114,6 @@ namespace BGOverlay
             }
             Flush();
             return lines;
-        }
-
-        private sealed class Entry
-        {
-            internal int Op, Target, P1, P2, Timing, Duration, Low, High, Dice, Sides, Save, Bonus, Frequency, Special;
-            internal string Resource;
-            internal int Chance => Math.Max(0, Math.Min(99, High) - Low + 1);
-            internal Entry(byte[] b, int p)
-            {
-                Op = Word(b,p); Target = b[p+2]; P1 = Int(b,p+4); P2 = Int(b,p+8);
-                Timing = b[p+12]; Duration = Int(b,p+14); High = b[p+18]; Low = b[p+19];
-                Resource = Ref(b,p+20); Dice = Int(b,p+28); Sides = Int(b,p+32);
-                Save = Int(b,p+36); Bonus = Int(b,p+40); Special = Int(b,p+44);
-            }
-            internal Entry(byte[] b, Entry parent)
-            {
-                Op = Int(b,16); P1 = Int(b,28); P2 = Int(b,32);
-                Target = parent.Target; Timing = parent.Timing; Duration = parent.Duration;
-                High = Word(b,44); Low = Word(b,46); Resource = Ref(b,48);
-                Dice = Int(b,56); Sides = Int(b,60); Save = Int(b,64); Bonus = Int(b,68);
-                Special = Int(b,72); Frequency = Int(b,100);
-            }
         }
 
         private static bool HiddenOnHit(int op)
@@ -356,11 +335,7 @@ namespace BGOverlay
         {
             if (!tables.TryGetValue(file, out var rows))
             {
-                byte[] b = resources.ReadResource(file);
-                rows = b == null ? Array.Empty<string[]>() : Encoding.ASCII.GetString(b)
-                    .Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Select(l => l.Split(new[] { "//" }, StringSplitOptions.None)[0].Trim())
-                    .Where(l => l.Length > 0).Select(l => l.Split((char[])null, StringSplitOptions.RemoveEmptyEntries)).ToArray();
+                rows = resources.ReadTable(file);
                 tables.Add(file, rows);
             }
             return rows;
