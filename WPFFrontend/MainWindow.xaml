@@ -78,7 +78,7 @@
                         PreviewMouseMove="EnemyList_PreviewMouseMove"
                         PreviewMouseLeftButtonUp="EnemyList_PreviewMouseLeftButtonUp">
                 <StackPanel.RenderTransform><TranslateTransform/></StackPanel.RenderTransform>
-                <ListView x:Name="ListView" MaxWidth="380" Foreground="Black" BorderBrush="Black" BorderThickness="2" Padding="0" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" VerticalAlignment="Top" SelectionChanged="ListView_SelectionChanged">
+                <ListView x:Name="ListView" Grid.IsSharedSizeScope="True" MaxWidth="380" Foreground="Black" BorderBrush="Black" BorderThickness="2" Padding="0" HorizontalAlignment="Left" HorizontalContentAlignment="Stretch" VerticalAlignment="Top" SelectionChanged="ListView_SelectionChanged">
                     <ListView.LayoutTransform>
                         <ScaleTransform x:Name="RadarPanelScale"/>
                     </ListView.LayoutTransform>
@@ -120,11 +120,11 @@
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*"/>
-                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="Auto" SharedSizeGroup="EnemyHP"/>
                                 </Grid.ColumnDefinitions>
                                 <Border x:Name="RowHighlight" Grid.ColumnSpan="2" Background="#75FFE2A4" Opacity="0" IsHitTestVisible="False"/>
                                 <TextBlock Grid.Column="0" Style="{StaticResource EnemyList}" HorizontalAlignment="Left" Margin="5,0,0,0" Text="{Binding Name}"/>
-                                <wpffrontend:HpRollText Grid.Column="1" Style="{StaticResource EnemyList}" HorizontalAlignment="Right" Margin="4,0,5,0" HP="{Binding CurrentHP}"/>
+                                <wpffrontend:HpRollText Grid.Column="1" Style="{StaticResource EnemyList}" Margin="4,0,5,0" HP="{Binding CurrentHP}"/>
                             </Grid>
                             <DataTemplate.Triggers>
                                 <DataTrigger Binding="{Binding IsGameHovered}" Value="True">
