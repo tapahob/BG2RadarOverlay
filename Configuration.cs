@@ -68,7 +68,7 @@ namespace BGOverlay
         public static IntPtr HWndPtr { get; set; }
         public static bool BigBuffIcons { get; set; }
         public static bool CenterBuffIcons { get; set; }
-        public const int MinMiniBuffScale = 50, DefaultMiniBuffScale = 70, MaxMiniBuffScale = 300;
+        public const int MinMiniBuffScale = 50, DefaultMiniBuffScale = 100, MaxMiniBuffScale = 300;
         public static int MiniBuffScalePercent { get; set; } = DefaultMiniBuffScale;
         public const int MinRadarScale = 50, MaxRadarScale = 200;
         public static int RadarScalePercent { get; set; } = 100;

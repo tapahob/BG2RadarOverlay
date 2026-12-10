@@ -80,7 +80,9 @@ public sealed class MiniBuffLayer : FrameworkElement
         viewport = toCanvas.Inverse.TransformBounds(viewport);
         if (pointer.HasValue) pointer = toCanvas.Inverse.Transform(pointer.Value);
         double textDpi = VisualTreeHelper.GetDpi(this).PixelsPerDip * scale;
-        double buffScale = (double)Configuration.MiniBuffScalePercent / Configuration.DefaultMiniBuffScale;
+        // The icon dimensions were authored at 70% on the scale slider.
+        const double baseBuffScalePercent = 70;
+        double buffScale = Configuration.MiniBuffScalePercent / baseBuffScalePercent;
         var buffTransform = new ScaleTransform(buffScale, buffScale);
         using var dc = frame.Open();
         dc.PushTransform(toCanvas);
