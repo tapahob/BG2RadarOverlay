@@ -14,6 +14,7 @@ namespace WPFFrontend;
 
 public sealed class MiniBuffLayer : FrameworkElement
 {
+    private const byte HostileCutoff = 200; // EVILCUTOFF in EA.IDS.
     private readonly ActorProjection projection = new();
     private readonly SpellLabelRenderer spellLabels = new();
     private readonly DrawingGroup frame = new();
@@ -62,8 +63,7 @@ public sealed class MiniBuffLayer : FrameworkElement
             castingSpells.Clear();
             foreach (var entity in actors)
             {
-                const byte hostileCutoff = 200; // EVILCUTOFF in EA.IDS.
-                if (Configuration.HideEnemyCastingSpells && entity.EnemyAlly >= hostileCutoff) continue;
+                if (Configuration.HideEnemyCastingSpells && entity.EnemyAlly >= HostileCutoff) continue;
                 var sprite = entity.GetCurrentSpriteAddress();
                 if (sprite == IntPtr.Zero) continue;
                 var casting = entity.ReadCastingSpell(sprite);
@@ -104,7 +104,9 @@ public sealed class MiniBuffLayer : FrameworkElement
             bool casting = castingSpells.TryGetValue(entity.Id, out var spell);
             string saveLabel = null;
             if (pointer.HasValue) spellPreview?.Overhead?.TryGetValue(entity.Id, out saveLabel);
-            if (!showBuffs && !casting && saveLabel == null) continue;
+            bool showBar = showBuffs && (entity.EnemyAlly >= HostileCutoff
+                || (Configuration.ShowPartyMiniBuffs && entity.EnemyAlly == 2));
+            if (!showBar && !casting && saveLabel == null) continue;
             var actor = entity.GetCurrentSpriteAddress();
             if (!projection.TryLocate(actor, out int x, out int y, out int width, out int height)
                 || x < 0 || x >= width || y < 0 || y >= height) continue;
@@ -113,7 +115,7 @@ public sealed class MiniBuffLayer : FrameworkElement
 
             // Each radar scan publishes fresh entity snapshots. Resolve their effects once,
             // while position and zoom continue to follow the current game frame.
-            var bar = showBuffs ? bars.GetValue(entity, BuildBar) : null;
+            var bar = showBar ? bars.GetValue(entity, BuildBar) : null;
             if (bar?.Icons.Length == 0) bar = null;
             if (bar == null && !casting && saveLabel == null) continue;
             var animation = ReadPointer(actor + 0x3C40);

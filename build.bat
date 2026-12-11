@@ -2,7 +2,11 @@
 setlocal enabledelayedexpansion
 cd /d "%~dp0" || exit /b 1
 
-rem A running copy locks its executable. Check it before removing the rest of the release.
+rem Stop the radar before touching the previous release.
+powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "%~dp0scripts\Stop-RunningRadar.ps1"
+if errorlevel 1 exit /b %errorlevel%
+
+rem Check for a remaining lock before removing the rest of the release.
 if exist "publish_output\BG Radar Overlay.exe" del /q "publish_output\BG Radar Overlay.exe"
 if exist "publish_output\BG Radar Overlay.exe" (
     echo Cannot replace BG Radar Overlay.exe. Close the copy running from publish_output and retry.
@@ -30,6 +34,8 @@ if not defined SEVENZIP (
     set ARCHIVE=publish_output\BG Radar Overlay %VERSION%.7z
     if exist "!ARCHIVE!" del "!ARCHIVE!"
     %SEVENZIP% a "!ARCHIVE!" ".\publish_output\*"
+    if errorlevel 1 exit /b !errorlevel!
 )
 
+start "" /D "%~dp0publish_output" "%~dp0publish_output\BG Radar Overlay.exe"
 endlocal

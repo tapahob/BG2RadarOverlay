@@ -118,6 +118,7 @@ namespace WPFFrontend
             MiniBuffZoom.Minimum = Configuration.MinMiniBuffScale;
             MiniBuffZoom.Value = Configuration.MiniBuffScalePercent;
             MiniBuffZoom.ValueChanged += updateConfig;
+            ShowPartyMiniBuffs.Click += updateConfig;
             RadarZoom.Maximum = Configuration.MaxRadarScale;
             RadarZoom.Minimum = Configuration.MinRadarScale;
             RadarZoom.Value = Configuration.RadarScalePercent;
@@ -130,6 +131,7 @@ namespace WPFFrontend
                 WinterDecorations.IsChecked == true ? WinterTheme.Frost : WinterTheme.Off;
             AddCombatChoices<CombatTrajectory>(CombatPath);
             AddCombatChoices<SpellFontStyle>(SpellStylePicker);
+            AddCombatChoices<SpellAreaStyle>(AreaStylePicker);
             AddCombatChoices<CombatEasing>(CombatEasingPicker);
             ShowCombatText.Click += updateConfig;
             HideSpellForecast.Click += updateConfig;
@@ -147,6 +149,7 @@ namespace WPFFrontend
             CombatPush.ValueChanged += updateConfig;
             CombatPath.SelectionChanged += updateConfig;
             SpellStylePicker.SelectionChanged += updateConfig;
+            AreaStylePicker.SelectionChanged += updateConfig;
             CombatEasingPicker.SelectionChanged += updateConfig;
             this.UseShiftClick.Click        += updateConfig;
             this.ShowPockets.Click          += updateConfig;
@@ -579,6 +582,7 @@ namespace WPFFrontend
                 Configuration.RefreshTimeMS   = refreshMs;
             Configuration.BigBuffIcons        = (bool)this.BigBuffIcons.IsChecked;
             Configuration.CenterBuffIcons     = this.CenterBuffIcons.IsChecked == true;
+            Configuration.ShowPartyMiniBuffs = ShowPartyMiniBuffs.IsChecked == true;
             Configuration.MiniBuffScalePercent = (int)MiniBuffZoom.Value;
             Configuration.RadarScalePercent   = (int)RadarZoom.Value;
             Configuration.BuffInkFilter       = this.BuffInkFilter.IsChecked == true;
@@ -587,6 +591,7 @@ namespace WPFFrontend
             Configuration.ShowCombatText = ShowCombatText.IsChecked == true;
             Configuration.HideSpellForecast = HideSpellForecast.IsChecked == true;
             Configuration.ShowSpellArea = ShowSpellArea.IsChecked == true;
+            if (AreaStylePicker.SelectedValue is SpellAreaStyle areaStyle) Configuration.AreaStyle = areaStyle;
             Configuration.OutlineSpellTargets = OutlineSpellTargets.IsChecked == true;
             Configuration.NerdMode = NerdMode.IsChecked == true;
             Configuration.ShowCastingSpell = ShowCastingSpell.IsChecked == true;
@@ -967,6 +972,7 @@ namespace WPFFrontend
                 this.RefreshRate.Text               = Configuration.RefreshTimeMS.ToString();
                 this.BigBuffIcons.IsChecked         = Configuration.BigBuffIcons;
                 this.CenterBuffIcons.IsChecked      = Configuration.CenterBuffIcons;
+                ShowPartyMiniBuffs.IsChecked = Configuration.ShowPartyMiniBuffs;
                 MiniBuffZoom.Value = Configuration.MiniBuffScalePercent;
                 RadarZoom.Value = Configuration.RadarScalePercent;
                 this.BuffInkFilter.IsChecked        = Configuration.BuffInkFilter;
@@ -975,6 +981,7 @@ namespace WPFFrontend
                 ShowCombatText.IsChecked = Configuration.ShowCombatText;
                 HideSpellForecast.IsChecked = Configuration.HideSpellForecast;
                 ShowSpellArea.IsChecked = Configuration.ShowSpellArea;
+                AreaStylePicker.SelectedValue = Configuration.AreaStyle;
                 OutlineSpellTargets.IsChecked = Configuration.OutlineSpellTargets;
                 NerdMode.IsChecked = Configuration.NerdMode;
                 ShowCastingSpell.IsChecked = Configuration.ShowCastingSpell;

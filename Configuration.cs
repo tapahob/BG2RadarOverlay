@@ -15,6 +15,7 @@ namespace BGOverlay
     public enum WinterTheme { Off, Frost }
     public enum CombatTrajectory { Up, ArcRight, Parabola, ArcLeft, Diagonal, Wave, Fan }
     public enum SpellFontStyle { SilverEngraving, LightBone, WhiteStone, FineSilver }
+    public enum SpellAreaStyle { Penumbra, LightRim }
     public enum CombatEasing { CircOut, QuadOut, CubicOut, SineOut, CubicInOut, QuadIn, QuartOut, ExpoOut, BackOut, SpringOut, SmoothStep, Linear }
 
     public static class Configuration
@@ -70,6 +71,7 @@ namespace BGOverlay
         public static IntPtr HWndPtr { get; set; }
         public static bool BigBuffIcons { get; set; }
         public static bool CenterBuffIcons { get; set; }
+        public static bool ShowPartyMiniBuffs { get; set; }
         public const int MinMiniBuffScale = 50, DefaultMiniBuffScale = 100, MaxMiniBuffScale = 300;
         public static int MiniBuffScalePercent { get; set; } = DefaultMiniBuffScale;
         public const int MinRadarScale = 50, MaxRadarScale = 200;
@@ -109,7 +111,8 @@ namespace BGOverlay
         public static bool ShowCombatText { get; set; } = true;
         public static bool HideSpellForecast { get; set; }
         public static bool ShowSpellArea { get; set; } = true;
-        public static bool OutlineSpellTargets { get; set; }
+        public static SpellAreaStyle AreaStyle { get; set; } = SpellAreaStyle.Penumbra;
+        public static bool OutlineSpellTargets { get; set; } = true;
         public static bool NerdMode { get; set; }
         public static bool ShowCastingSpell { get; set; } = true;
         public static bool HideEnemyCastingSpells { get; set; } = false;
@@ -178,6 +181,7 @@ namespace BGOverlay
             Locale              = "en_US";            
             BigBuffIcons        = true;
             CenterBuffIcons     = true;
+            ShowPartyMiniBuffs = false;
             MiniBuffScalePercent = DefaultMiniBuffScale;
             RadarScalePercent   = 100;
             WinterDecoration = DefaultWinterTheme;
@@ -238,6 +242,7 @@ namespace BGOverlay
                 $"HideAllies={HideAllies}",
                 $"BigBuffIcons={BigBuffIcons}",
                 $"{nameof(CenterBuffIcons)}={CenterBuffIcons}",
+                $"{nameof(ShowPartyMiniBuffs)}={ShowPartyMiniBuffs}",
                 $"{nameof(MiniBuffScalePercent)}={MiniBuffScalePercent}",
                 $"{nameof(WinterDecoration)}={WinterDecoration}",
                 $"{nameof(RadarScalePercent)}={RadarScalePercent}",
@@ -248,6 +253,7 @@ namespace BGOverlay
                 $"ShowCombatText={ShowCombatText}",
                 $"HideSpellForecast={HideSpellForecast}",
                 $"ShowSpellArea={ShowSpellArea}",
+                $"AreaStyle={AreaStyle}",
                 $"OutlineSpellTargets={OutlineSpellTargets}",
                 $"NerdMode={NerdMode}",
                 $"ShowCastingSpell={ShowCastingSpell}",
@@ -341,6 +347,7 @@ namespace BGOverlay
                 HideAllies          = getProperty("HideAllies", "false").Equals("true");
                 BigBuffIcons        = getProperty("BigBuffIcons", "false").Equals("true");
                 CenterBuffIcons     = getProperty(nameof(CenterBuffIcons), "true").Equals("true");
+                ShowPartyMiniBuffs = getProperty(nameof(ShowPartyMiniBuffs), "false").Equals("true");
                 MiniBuffScalePercent = ReadPercent(nameof(MiniBuffScalePercent), DefaultMiniBuffScale, MinMiniBuffScale, MaxMiniBuffScale);
                 RadarScalePercent   = ReadPercent(nameof(RadarScalePercent), 100, MinRadarScale, MaxRadarScale);
                 BuffInkFilter       = getProperty(nameof(BuffInkFilter), "false").Equals("true");
@@ -350,7 +357,8 @@ namespace BGOverlay
                 ShowCombatText = getProperty(nameof(ShowCombatText), "true").Equals("true");
                 HideSpellForecast = getProperty(nameof(HideSpellForecast), "false").Equals("true");
                 ShowSpellArea = getProperty(nameof(ShowSpellArea), "true").Equals("true");
-                OutlineSpellTargets = getProperty(nameof(OutlineSpellTargets), "false").Equals("true");
+                AreaStyle = ReadChoice(nameof(AreaStyle), SpellAreaStyle.Penumbra);
+                OutlineSpellTargets = getProperty(nameof(OutlineSpellTargets), "true").Equals("true");
                 NerdMode = getProperty(nameof(NerdMode), "false").Equals("true");
                 ShowCastingSpell = getProperty(nameof(ShowCastingSpell), "true").Equals("true");
                 HideEnemyCastingSpells = getProperty(nameof(HideEnemyCastingSpells), "false").Equals("true");

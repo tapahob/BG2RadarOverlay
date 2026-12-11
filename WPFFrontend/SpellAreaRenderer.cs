@@ -14,7 +14,7 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
     private readonly Dictionary<int, ActorOutline> sprites = new();
     private readonly record struct Pose(Rect Rect, Geometry Body, BitmapSource Outline, bool Affected);
     private List<Pose> poses = new(), previous = new();
-    private (SpellArea Shape, Point Aim, Point Caster, Rect Camera, Rect View) last;
+    private (SpellArea Shape, Point Aim, Point Caster, Rect Camera, Rect View, SpellAreaStyle Style) last;
     private DrawingGroup shade, frame;
     private bool previousOutlines;
     private IReadOnlyList<Rect> clippedHud;
@@ -25,11 +25,13 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
 
     internal void Draw(DrawingContext dc, AreaPreview area, Rect view)
     {
-        var key = (area.Shape, area.Aim, area.Caster, area.Camera, view);
+        var style = Configuration.AreaStyle;
+        var key = (area.Shape, area.Aim, area.Caster, area.Camera, view, style);
         bool moved = key != last;
         if (moved)
         {
-            shade = Feather(Boundary(area, view), view);
+            var boundary = Boundary(area, view);
+            shade = style == SpellAreaStyle.LightRim ? LightRim(area, view, boundary) : Feather(boundary, view);
             last = key;
         }
         poses.Clear();
@@ -51,7 +53,7 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
         bool outlines = Configuration.OutlineSpellTargets;
         if (moved || previousOutlines != outlines || !poses.SequenceEqual(previous))
         {
-            frame = Compose(view, outlines);
+            frame = Compose(view, outlines, style);
             (previous, poses) = (poses, previous);
             previousOutlines = outlines;
         }
@@ -76,7 +78,7 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
         dc.Pop();
     }
 
-    private DrawingGroup Compose(Rect view, bool outlines)
+    private DrawingGroup Compose(Rect view, bool outlines, SpellAreaStyle style)
     {
         var silhouettes = new GeometryGroup { FillRule = FillRule.Nonzero };
         var unaffected = new GeometryGroup { FillRule = FillRule.Nonzero };
@@ -103,7 +105,7 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
             dc.DrawDrawing(shade);
             dc.DrawDrawing(edges);
             dc.Pop();
-            if (unaffected.Children.Count != 0)
+            if (style == SpellAreaStyle.Penumbra && unaffected.Children.Count != 0)
                 dc.DrawGeometry(excluded, null, new CombinedGeometry(GeometryCombineMode.Exclude, unaffected, affected));
         }
         result.Freeze();
@@ -148,6 +150,51 @@ internal sealed class SpellAreaRenderer(ResourceManager resources)
             ctx.LineTo(start - side, true, false);
         }
         return path;
+    }
+
+    private static DrawingGroup LightRim(AreaPreview area, Rect view, Geometry boundary)
+    {
+        var result = new DrawingGroup();
+        using (var dc = result.Open())
+        {
+            dc.PushClip(boundary);
+            if (boundary is EllipseGeometry)
+            {
+                var gradient = new RadialGradientBrush();
+                gradient.GradientStops.Add(new GradientStop(Color.FromArgb(0, 249, 145, 39), .69));
+                gradient.GradientStops.Add(new GradientStop(Color.FromArgb(120, 255, 172, 70), .94));
+                gradient.GradientStops.Add(new GradientStop(Color.FromArgb(204, 255, 218, 145), 1));
+                dc.DrawGeometry(gradient, null, boundary);
+            }
+            else
+            {
+                // Limit the inward glow by the spell's ground width so a narrow ray
+                // retains a transparent core at every facing and camera zoom.
+                double scale = Math.Min(view.Width / area.Camera.Width, .75 * view.Height / area.Camera.Height);
+                double width = area.Shape.Kind switch
+                {
+                    SpellArea.Shape.Beam => SpellArea.BeamHalfWidth * .4,
+                    SpellArea.Shape.Wall => Math.Min(area.Shape.Radius, area.Shape.Extent) * .4,
+                    _ => area.Shape.Radius * Math.Min(.08, .35 * Math.Sin(Math.Min(180, area.Shape.Extent) * Math.PI / 360))
+                };
+                const int layers = 16;
+                double previous = 0;
+                for (int i = 0; i < layers; i++)
+                {
+                    double t = (i + 1.0) / layers;
+                    double opacity = .72 * t * t;
+                    var glow = new SolidColorBrush(Color.FromRgb(255, 180, 90)) { Opacity = (opacity - previous) / (1 - previous) };
+                    var pen = new Pen(glow, 2 * width * scale * (layers - i) / layers) { LineJoin = PenLineJoin.Round };
+                    dc.DrawGeometry(null, pen, boundary);
+                    previous = opacity;
+                }
+            }
+            dc.Pop();
+            var edge = new Pen(new SolidColorBrush(Color.FromArgb(230, 255, 153, 67)), 1.2) { LineJoin = PenLineJoin.Round };
+            dc.DrawGeometry(null, edge, boundary);
+        }
+        result.Freeze();
+        return result;
     }
 
     internal static DrawingGroup Feather(Geometry boundary, Rect view)

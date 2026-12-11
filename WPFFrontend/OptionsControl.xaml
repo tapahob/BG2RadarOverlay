@@ -107,7 +107,7 @@
                 </Style>
             </TabControl.ItemContainerStyle>
             <TabItem Tag="{StaticResource GeneralGlyph}" d:Header="General" Header="{DynamicResource Str_TabGeneral}">
-                <Grid>
+                <Grid Margin="0,10,0,0">
                     <Grid.Resources>
                         <ResourceDictionary Source="RadarChoiceTheme.xaml"/>
                     </Grid.Resources>
@@ -146,6 +146,8 @@
                         <CheckBox x:Name="BuffInkFilter" VerticalContentAlignment="Center" d:Content="Ink filter" Content="{DynamicResource Str_BuffInkFilter}"
                                   AutomationProperties.HelpText="{DynamicResource Str_BuffInkFilterTooltip}"
                                   ToolTip="{StaticResource OptionTooltip}" ToolTipOpening="OptionTooltip_Opening" FontFamily="Segoe Print" FontWeight="Bold"/>
+                        <CheckBox x:Name="ShowPartyMiniBuffs" Content="{DynamicResource Str_ShowPartyMiniBuffs}"
+                                  VerticalContentAlignment="Center" FontFamily="Segoe Print" FontWeight="Bold"/>
                         <Label Content="{DynamicResource Str_MiniBuffScale}" Target="{Binding ElementName=MiniBuffZoom}"
                                Style="{StaticResource BoldSmall}"/>
                         <DockPanel Margin="5,0,0,2">
@@ -211,50 +213,72 @@
                 </Grid>
             </TabItem>
             <TabItem Header="{DynamicResource Str_TabCombatText}" Tag="M1,1 H15 V10 H7 L3,14 V10 H1 Z">
-                <Grid Margin="16" TextElement.FontFamily="{DynamicResource FontFamily1}" TextElement.FontWeight="Bold">
-                    <Grid.Resources>
+                <DockPanel Margin="0,16" MaxHeight="760" TextElement.FontFamily="{DynamicResource FontFamily1}" TextElement.FontWeight="Bold">
+                    <DockPanel.Resources>
                         <ResourceDictionary Source="TwitchOptionsTheme.xaml"/>
-                    </Grid.Resources>
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-                    <CheckBox x:Name="ShowCombatText" Grid.ColumnSpan="3" Margin="0,0,0,6" Content="{DynamicResource Str_ShowCombatText}"/>
-                    <Label Grid.Row="1" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatScale}"/>
-                    <Slider x:Name="CombatScale" Grid.Row="1" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="1" Maximum="150" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatScale}"/>
-                    <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatScale, StringFormat={}{0:0}%}"/>
-                    <Label Grid.Row="2" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatBackstabScaleBonus}"/>
-                    <Slider x:Name="CombatBackstabScaleBonus" Grid.Row="2" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatBackstabScaleBonus}"/>
-                    <TextBlock Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatBackstabScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
-                    <Label Grid.Row="3" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatCritBackstabScaleBonus}"/>
-                    <Slider x:Name="CombatCritBackstabScaleBonus" Grid.Row="3" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatCritBackstabScaleBonus}"/>
-                    <TextBlock Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatCritBackstabScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
-                    <Label Grid.Row="4" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatCriticalScaleBonus}"/>
-                    <Slider x:Name="CombatCriticalScaleBonus" Grid.Row="4" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatCriticalScaleBonus}"/>
-                    <TextBlock Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatCriticalScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
-                    <Label Grid.Row="5" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatWeaponIneffectiveScaleBonus}"/>
-                    <Slider x:Name="CombatWeaponIneffectiveScaleBonus" Grid.Row="5" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-100" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatWeaponIneffectiveScaleBonus}"/>
-                    <TextBlock Grid.Row="5" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatWeaponIneffectiveScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
-                    <Label Grid.Row="6" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatSpeed}"/>
-                    <Slider x:Name="CombatSpeed" Grid.Row="6" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="1" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatSpeed}"/>
-                    <TextBlock Grid.Row="6" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatSpeed, StringFormat={}{0:0}%}"/>
-                    <Label Grid.Row="7" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatPush}"/>
-                    <Slider x:Name="CombatPush" Grid.Row="7" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="0" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatPush}"/>
-                    <TextBlock Grid.Row="7" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatPush, StringFormat={}{0:0}%}"/>
-                    <Label Grid.Row="8" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatPath}"/>
-                    <ComboBox x:Name="CombatPath" Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatPath}"/>
-                    <Label Grid.Row="9" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatEasing}"/>
-                    <ComboBox x:Name="CombatEasingPicker" Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatEasing}"/>
-                    <CheckBox x:Name="ShowCastingSpell" Grid.Row="10" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{DynamicResource Str_ShowCastingSpell}"/>
-                    <CheckBox x:Name="HideEnemyCastingSpells" Grid.Row="11" Grid.ColumnSpan="3" Margin="16,4,0,0" IsEnabled="{Binding IsChecked, ElementName=ShowCastingSpell}" Content="{DynamicResource Str_HideEnemyCastingSpells}"/>
-                    <Label Grid.Row="12" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatSpellFont}"/>
-                    <ComboBox x:Name="SpellStylePicker" Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatSpellFont}"/>
-                    <StackPanel Grid.Row="13" Grid.ColumnSpan="3">
-                        <CheckBox x:Name="HideSpellForecast" Margin="0,4,0,0" Content="{DynamicResource Str_HideSpellForecast}"/>
-                        <CheckBox x:Name="ShowSpellArea" Margin="0,4,0,0" Content="{DynamicResource Str_ShowSpellArea}"/>
-                        <CheckBox x:Name="OutlineSpellTargets" Margin="16,4,0,0" IsEnabled="{Binding IsChecked, ElementName=ShowSpellArea}" Content="{DynamicResource Str_OutlineSpellTargets}"/>
-                        <CheckBox x:Name="NerdMode" Margin="0,4,0,0" Content="{DynamicResource Str_NerdMode}"/>
-                        <Button Content="{DynamicResource Str_Save}" Click="Save_Click" Margin="0,12,0,0" Padding="4"/>
-                    </StackPanel>
-                </Grid>
+                    </DockPanel.Resources>
+                    <Button DockPanel.Dock="Bottom" Content="{DynamicResource Str_Save}" Click="Save_Click" Margin="16,10,16,0" Padding="4"/>
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Focusable="False">
+                        <Grid Margin="16,0">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition/><ColumnDefinition Width="50"/></Grid.ColumnDefinitions>
+                            <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+                            <CheckBox x:Name="ShowCombatText" Grid.ColumnSpan="3" Margin="0,0,0,6" Content="{DynamicResource Str_ShowCombatText}"/>
+                            <Label Grid.Row="1" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatScale}"/>
+                            <Slider x:Name="CombatScale" Grid.Row="1" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="1" Maximum="150" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatScale}"/>
+                            <TextBlock Grid.Row="1" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatScale, StringFormat={}{0:0}%}"/>
+                            <Label Grid.Row="2" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatBackstabScaleBonus}"/>
+                            <Slider x:Name="CombatBackstabScaleBonus" Grid.Row="2" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatBackstabScaleBonus}"/>
+                            <TextBlock Grid.Row="2" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatBackstabScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
+                            <Label Grid.Row="3" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatCritBackstabScaleBonus}"/>
+                            <Slider x:Name="CombatCritBackstabScaleBonus" Grid.Row="3" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatCritBackstabScaleBonus}"/>
+                            <TextBlock Grid.Row="3" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatCritBackstabScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
+                            <Label Grid.Row="4" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatCriticalScaleBonus}"/>
+                            <Slider x:Name="CombatCriticalScaleBonus" Grid.Row="4" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-99" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatCriticalScaleBonus}"/>
+                            <TextBlock Grid.Row="4" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatCriticalScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
+                            <Label Grid.Row="5" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatWeaponIneffectiveScaleBonus}"/>
+                            <Slider x:Name="CombatWeaponIneffectiveScaleBonus" Grid.Row="5" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="-100" Maximum="100" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatWeaponIneffectiveScaleBonus}"/>
+                            <TextBlock Grid.Row="5" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatWeaponIneffectiveScaleBonus, StringFormat={}{0:+0;-0;0}%}"/>
+                            <Label Grid.Row="6" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatSpeed}"/>
+                            <Slider x:Name="CombatSpeed" Grid.Row="6" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="1" Maximum="200" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatSpeed}"/>
+                            <TextBlock Grid.Row="6" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatSpeed, StringFormat={}{0:0}%}"/>
+                            <Label Grid.Row="7" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatPush}"/>
+                            <Slider x:Name="CombatPush" Grid.Row="7" Grid.Column="1" Margin="8,6" VerticalAlignment="Center" Minimum="0" Maximum="300" TickFrequency="1" IsSnapToTickEnabled="True" SmallChange="1" LargeChange="10" IsMoveToPointEnabled="True" AutomationProperties.Name="{DynamicResource Str_CombatPush}"/>
+                            <TextBlock Grid.Row="7" Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Right" Text="{Binding Value, ElementName=CombatPush, StringFormat={}{0:0}%}"/>
+                            <Label Grid.Row="8" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatPath}"/>
+                            <ComboBox x:Name="CombatPath" Grid.Row="8" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatPath}"/>
+                            <Label Grid.Row="9" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatEasing}"/>
+                            <ComboBox x:Name="CombatEasingPicker" Grid.Row="9" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatEasing}"/>
+                            <CheckBox x:Name="ShowCastingSpell" Grid.Row="10" Grid.ColumnSpan="3" Margin="0,8,0,0" Content="{DynamicResource Str_ShowCastingSpell}"/>
+                            <CheckBox x:Name="HideEnemyCastingSpells" Grid.Row="11" Grid.ColumnSpan="3" Margin="16,4,0,0" IsEnabled="{Binding IsChecked, ElementName=ShowCastingSpell}" Content="{DynamicResource Str_HideEnemyCastingSpells}"/>
+                            <Label Grid.Row="12" Style="{StaticResource BoldSmall}" VerticalAlignment="Center" Content="{DynamicResource Str_CombatSpellFont}"/>
+                            <ComboBox x:Name="SpellStylePicker" Grid.Row="12" Grid.Column="1" Grid.ColumnSpan="2" SelectedValuePath="Tag" Margin="8,4,0,4" AutomationProperties.Name="{DynamicResource Str_CombatSpellFont}"/>
+                            <StackPanel Grid.Row="13" Grid.ColumnSpan="3">
+                                <Border Style="{StaticResource Section}" Margin="0,6,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str_AreaVisualization}" Style="{StaticResource Caption}" FontWeight="Bold"/>
+                                        <CheckBox x:Name="ShowSpellArea" Margin="0,3" Content="{DynamicResource Str_ShowSpellArea}"/>
+                                        <StackPanel Margin="16,0,0,0" IsEnabled="{Binding IsChecked, ElementName=ShowSpellArea}">
+                                            <DockPanel Margin="0,3">
+                                                <Label Target="{Binding ElementName=AreaStylePicker}" Style="{StaticResource BoldSmall}" VerticalAlignment="Center"
+                                                       Content="{DynamicResource Str_AreaStyle}"/>
+                                                <ComboBox x:Name="AreaStylePicker" SelectedValuePath="Tag" Margin="8,0,0,0"
+                                                          AutomationProperties.Name="{DynamicResource Str_AreaStyle}"/>
+                                            </DockPanel>
+                                            <CheckBox x:Name="OutlineSpellTargets" Margin="0,3" Content="{DynamicResource Str_OutlineSpellTargets}"/>
+                                        </StackPanel>
+                                    </StackPanel>
+                                </Border>
+                                <Border Style="{StaticResource Section}" Margin="0,6,0,0">
+                                    <StackPanel>
+                                        <TextBlock Text="{DynamicResource Str_CombatDetails}" Style="{StaticResource Caption}" FontWeight="Bold"/>
+                                        <CheckBox x:Name="HideSpellForecast" Margin="0,3" Content="{DynamicResource Str_HideSpellForecast}"/>
+                                        <CheckBox x:Name="NerdMode" Margin="0,3" Content="{DynamicResource Str_NerdMode}"/>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </ScrollViewer>
+                </DockPanel>
             </TabItem>
             <TabItem Tag="{StaticResource TwitchGlyph}" d:Header="Twitch Integration" Header="{DynamicResource Str_TabTwitchIntegration}">
                 <Grid Margin="8" MaxHeight="530" TextElement.FontFamily="{DynamicResource FontFamily1}" TextElement.FontWeight="Bold">
