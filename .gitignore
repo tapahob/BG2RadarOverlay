@@ -355,3 +355,16 @@ TwitchIntegration/Relay/docker/.env
 # The local radar configuration can contain a Twitch control key.
 /config.cfg
 /CHANGELOG.md
+
+# Local design studies and retired artwork
+/work/
+/TwitchIntegration/Extension/experiments/
+/Icons/not_found.png
+/WPFFrontend/ic.ico
+
+# Local tools and packaged releases
+/.vscode/
+/.run/
+/.ruff_cache/
+/.claude/settings.local.json
+/publish_output/
