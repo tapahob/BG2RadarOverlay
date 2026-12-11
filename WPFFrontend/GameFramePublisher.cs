@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
@@ -52,6 +52,7 @@ namespace WPFFrontend
         private ActorOutline _actorOutline;
         private ListViewItem _desktopHover;
         private bool _gameIconHovered;
+        private EnemyControl _hoveredCloseCard;
         private GameHandCursor _gameHand;
         private IntPtr _desktopCursorBeforeBuff;
         private CombatEventReader _combatEvents;
@@ -72,7 +73,7 @@ namespace WPFFrontend
         }
 
         private sealed record GameTarget(Rect Bounds, Action Click, Action RightClick, FrameworkElement DragElement, EnemyListRow Row = null,
-            Action<double, double> ScrollTrack = null);
+            Action<double, double> ScrollTrack = null, EnemyControl CloseCard = null);
 
         [DllImport("user32.dll")] private static extern bool GetClientRect(IntPtr hwnd, out ClientRect rect);
         [DllImport("user32.dll")] private static extern bool IsIconic(IntPtr hwnd);
@@ -358,14 +359,14 @@ namespace WPFFrontend
                     if (_windowLayer == null && e.IsVisible && e.ActualWidth > 0 && e.ActualHeight > 0)
                         layers.Add((e, areaOf(e)));
                 }
-                void addTarget(Rect rect, Action click, Action rightClick, FrameworkElement dragElement, EnemyListRow row = null, Action<double, double> scrollTrack = null)
+                void addTarget(Rect rect, Action click, Action rightClick, FrameworkElement dragElement, EnemyListRow row = null, Action<double, double> scrollTrack = null, EnemyControl closeCard = null)
                 {
                     rect.Intersect(viewport);
                     if (rect.IsEmpty) return;
                     var screen = new Rect(bounds.X + rect.X * bounds.Width / viewport.Width,
                         bounds.Y + rect.Y * bounds.Height / viewport.Height,
                         rect.Width * bounds.Width / viewport.Width, rect.Height * bounds.Height / viewport.Height);
-                    targets.Add(new GameTarget(screen, click, rightClick, dragElement, row, scrollTrack));
+                    targets.Add(new GameTarget(screen, click, rightClick, dragElement, row, scrollTrack, closeCard));
                 }
 
                 addLayer(ListView);
@@ -408,7 +409,7 @@ namespace WPFFrontend
                         });
                     }
                     addTarget(areaOf(card.CloseTarget), () => card.Label_MouseDown(null, null),
-                        () => card.Label_MouseDown(null, null), null);
+                        () => card.Label_MouseDown(null, null), null, closeCard: card);
                 }
                 if (_optionsHost != null && positionGameOptions(client, out var panel))
                 {
@@ -583,10 +584,10 @@ namespace WPFFrontend
                 MainCanvas.Resources["CardHeightLimit"] = cardLimit;
             if (RadarPanelScale.ScaleX == scale) return;
             RadarPanelScale.ScaleX = RadarPanelScale.ScaleY = scale;
-            MinMaxBtn.MaxHeight = 30 * scale;
+            MinMaxBtn.MaxHeight = RadarIconArt.Height * scale;
             MinMaxBtn.BeginAnimation(FrameworkElement.MarginProperty, null);
             var margin = MinMaxBtn.Margin;
-            margin.Top = (_gameIconHovered || MinMaxBtn.IsMouseOver ? -5 : -15) * scale;
+            margin.Top = RadarIconTop(_gameIconHovered || MinMaxBtn.IsMouseOver);
             MinMaxBtn.Margin = margin;
         }
 
@@ -781,11 +782,16 @@ namespace WPFFrontend
                 _hoveredGameRow = hit?.Row;
                 if (_hoveredGameRow != null) _hoveredGameRow.IsGameHovered = true;
             }
+            if (_hoveredCloseCard != hit?.CloseCard)
+            {
+                _hoveredCloseCard?.CloseTarget.ClearValue(EnemyControl.CloseHoveredProperty);
+                _hoveredCloseCard = hit?.CloseCard;
+                _hoveredCloseCard?.CloseTarget.SetValue(EnemyControl.CloseHoveredProperty, true);
+            }
             bool icon = hit != null && hit.DragElement == MinMaxBtn;
             if (icon == _gameIconHovered) return;
             _gameIconHovered = icon;
-            if (icon) MinMaxBtn_MouseEnter(null, null);
-            else MinMaxBtn_MouseLeave(null, null);
+            UpdateRadarIconHover();
         }
 
         private void clearGameInput()

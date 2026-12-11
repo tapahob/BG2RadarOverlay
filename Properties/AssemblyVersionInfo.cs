@@ -13,6 +13,6 @@
 
 // This file stores version info for all of the projects, include in new projects using the "Add As Link" option
 
-[assembly: AssemblyVersion("3.0.4.2")]
-[assembly: AssemblyFileVersion("3.0.4.2")]
-[assembly: AssemblyInformationalVersion("3.0.4.2")]
+[assembly: AssemblyVersion("3.0.5.0")]
+[assembly: AssemblyFileVersion("3.0.5.0")]
+[assembly: AssemblyInformationalVersion("3.0.5.0")]

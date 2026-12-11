@@ -125,6 +125,9 @@ namespace WPFFrontend
             this.BuffInkFilter.Click        += updateConfig;
             this.AnimateEnemyListNumbers.Click += updateConfig;
             this.AnimateCharacterCardNumbers.Click += updateConfig;
+            WinterDecorations.IsChecked = Configuration.WinterDecoration != WinterTheme.Off;
+            WinterDecorations.Click += (_, _) => Configuration.WinterDecoration =
+                WinterDecorations.IsChecked == true ? WinterTheme.Frost : WinterTheme.Off;
             AddCombatChoices<CombatTrajectory>(CombatPath);
             AddCombatChoices<SpellFontStyle>(SpellStylePicker);
             AddCombatChoices<CombatEasing>(CombatEasingPicker);
@@ -983,6 +986,7 @@ namespace WPFFrontend
                 CombatWeaponIneffectiveScaleBonus.Value = Configuration.CombatTextWeaponIneffectiveScaleBonus;
                 CombatSpeed.Value = Configuration.CombatTextSpeed;
                 CombatPush.Value = Configuration.CombatTextPush;
+                WinterDecorations.IsChecked = Configuration.WinterDecoration != WinterTheme.Off;
                 CombatPath.SelectedValue = Configuration.CombatTextPath;
                 SpellStylePicker.SelectedValue = Configuration.SpellLabelStyle;
                 CombatEasingPicker.SelectedValue = Configuration.CombatTextEasing;

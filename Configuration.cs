@@ -12,6 +12,7 @@ using WinApiBindings;
 
 namespace BGOverlay
 {
+    public enum WinterTheme { Off, Frost }
     public enum CombatTrajectory { Up, ArcRight, Parabola, ArcLeft, Diagonal, Wave, Fan }
     public enum SpellFontStyle { SilverEngraving, LightBone, WhiteStone, FineSilver }
     public enum CombatEasing { CircOut, QuadOut, CubicOut, SineOut, CubicInOut, QuadIn, QuartOut, ExpoOut, BackOut, SpringOut, SmoothStep, Linear }
@@ -73,6 +74,20 @@ namespace BGOverlay
         public static int MiniBuffScalePercent { get; set; } = DefaultMiniBuffScale;
         public const int MinRadarScale = 50, MaxRadarScale = 200;
         public static int RadarScalePercent { get; set; } = 100;
+        private const WinterTheme DefaultWinterTheme = WinterTheme.Frost;
+        private static WinterTheme winterDecoration = DefaultWinterTheme;
+        public static event EventHandler WinterDecorationChanged;
+        public static WinterTheme WinterDecoration
+        {
+            get => winterDecoration;
+            set
+            {
+                if (winterDecoration == value) return;
+                winterDecoration = value;
+                WinterDecorationChanged?.Invoke(null, EventArgs.Empty);
+            }
+        }
+
         private static bool buffInkFilter;
         public static event EventHandler BuffInkFilterChanged;
 
@@ -165,6 +180,7 @@ namespace BGOverlay
             CenterBuffIcons     = true;
             MiniBuffScalePercent = DefaultMiniBuffScale;
             RadarScalePercent   = 100;
+            WinterDecoration = DefaultWinterTheme;
             BuffInkFilter       = false;
             AnimateEnemyListNumbers = true;
             AnimateCharacterCardNumbers = true;
@@ -223,6 +239,7 @@ namespace BGOverlay
                 $"BigBuffIcons={BigBuffIcons}",
                 $"{nameof(CenterBuffIcons)}={CenterBuffIcons}",
                 $"{nameof(MiniBuffScalePercent)}={MiniBuffScalePercent}",
+                $"{nameof(WinterDecoration)}={WinterDecoration}",
                 $"{nameof(RadarScalePercent)}={RadarScalePercent}",
                 $"{nameof(BuffInkFilter)}={BuffInkFilter}",
                 $"AnimateEnemyListNumbers={AnimateEnemyListNumbers}",
@@ -344,6 +361,10 @@ namespace BGOverlay
                 CombatTextWeaponIneffectiveScaleBonus = ReadPercent(nameof(CombatTextWeaponIneffectiveScaleBonus), 0, -100, 100);
                 CombatTextSpeed = ReadPercent(nameof(CombatTextSpeed), 100, 1, 200);
                 CombatTextPush = ReadPercent(nameof(CombatTextPush), 50, 0, 300);
+                // Older previews saved the selected theme name. Keep decorations enabled for those users.
+                string savedWinter = getProperty(nameof(WinterDecoration), "frost");
+                WinterDecoration = Array.IndexOf(new[] { "frost", "ribbon", "snowcaps", "1", "2", "3" }, savedWinter) >= 0
+                    ? WinterTheme.Frost : WinterTheme.Off;
                 CombatTextPath = ReadChoice(nameof(CombatTextPath), CombatTrajectory.Up);
                 SpellLabelStyle = ReadChoice(nameof(SpellLabelStyle), SpellFontStyle.SilverEngraving);
                 CombatTextEasing = ReadChoice(nameof(CombatTextEasing), CombatEasing.CircOut);

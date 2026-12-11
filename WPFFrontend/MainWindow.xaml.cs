@@ -141,8 +141,6 @@ namespace WPFFrontend
                     updateStyles();
 
                     DesktopOptionsHost.Child = _options;
-                    this.MinMaxBtn.MouseEnter += MinMaxBtn_MouseEnter;
-                    this.MinMaxBtn.MouseLeave += MinMaxBtn_MouseLeave;
 
                     moveToGameScreen();
                 });
@@ -661,32 +659,21 @@ namespace WPFFrontend
             this.StackPanel.BeginAnimation(StackPanel.MarginProperty, anim, HandoffBehavior.SnapshotAndReplace);
         }
 
-        private void MinMaxBtn_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
-        {
-            ThicknessAnimation anim = new ThicknessAnimation();
-            anim.From               = this.MinMaxBtn.Margin;
-            var newMargin           = this.MinMaxBtn.Margin;
-            newMargin.Top           = -MinMaxBtn.MaxHeight / 2;
-            anim.To                 = newMargin;
-            anim.Duration           = TimeSpan.FromSeconds(.5);
-            anim.EasingFunction     = new BackEase() { Amplitude = .7, EasingMode = EasingMode.EaseOut };
-            anim.FillBehavior       = FillBehavior.HoldEnd;
-            this.MinMaxBtn.Opacity = .25;
-            this.MinMaxBtn.BeginAnimation(Button.MarginProperty, anim, HandoffBehavior.SnapshotAndReplace);            
-        }
+        private void RadarIcon_HoverChanged(object sender, System.Windows.Input.MouseEventArgs e) => UpdateRadarIconHover();
 
-        private void MinMaxBtn_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+        // Retract past the velvet crown but leave a narrow strip of fur at the screen edge.
+        private double RadarIconTop(bool expanded) => expanded ? 0 :
+            -16 * MinMaxBtn.MaxHeight / RadarIconArt.Height;
+
+        private void UpdateRadarIconHover()
         {
-            ThicknessAnimation anim = new ThicknessAnimation();
-            anim.From               = this.MinMaxBtn.Margin;
-            var newMargin           = this.MinMaxBtn.Margin;
-            newMargin.Top           = -MinMaxBtn.MaxHeight / 6;
-            anim.To                 = newMargin;
-            this.MinMaxBtn.Opacity  = 1;
-            //anim.EasingFunction   = new BackEase() { Amplitude = .7, EasingMode = EasingMode.EaseIn };
-            anim.Duration           = TimeSpan.FromSeconds(.15);
-            anim.FillBehavior       = FillBehavior.HoldEnd;
-            this.MinMaxBtn.BeginAnimation(Button.MarginProperty, anim, HandoffBehavior.SnapshotAndReplace);            
+            bool expanded = _gameIconHovered || MinMaxBtn.IsMouseOver;
+            MinMaxBtn.Opacity = expanded ? 1 : .25;
+            var margin = MinMaxBtn.Margin;
+            margin.Top = RadarIconTop(expanded);
+            var slide = new ThicknessAnimation(MinMaxBtn.Margin, margin, TimeSpan.FromSeconds(expanded ? .15 : .5));
+            if (!expanded) slide.EasingFunction = new BackEase { Amplitude = .7, EasingMode = EasingMode.EaseOut };
+            MinMaxBtn.BeginAnimation(Button.MarginProperty, slide, HandoffBehavior.SnapshotAndReplace);
         }
 
         private void changeEnemyControlStateByEntity(BGEntity bgEntity)

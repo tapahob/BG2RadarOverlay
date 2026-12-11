@@ -18,6 +18,93 @@
         <wpffrontend:NullToVisibilityConverter x:Key="NullToVisibilityConverter"/>
         <wpffrontend:PocketCountToSuffixConverter x:Key="PocketCountToSuffixConverter"/>
         <wpffrontend:EmptyStringToVisibilityConverter x:Key="EmptyStringToVisibilityConverter"/>
+        <DrawingBrush x:Key="FrostCornerGlass" Viewbox="0,0,64,32" ViewboxUnits="Absolute">
+            <DrawingBrush.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Geometry="M1,10 L5,4 17,2 40,3 54,1 62,5 63,21 59,28 44,30 23,29 9,31 2,26 Z">
+                        <GeometryDrawing.Brush>
+                            <LinearGradientBrush StartPoint="0,0" EndPoint="0.35,1">
+                                <GradientStop Offset="0" Color="#AA9DC4D7"/>
+                                <GradientStop Offset=".32" Color="#E4F3FAFC"/>
+                                <GradientStop Offset=".75" Color="#DBDDECF2"/>
+                                <GradientStop Offset="1" Color="#AB98B5C9"/>
+                            </LinearGradientBrush>
+                        </GeometryDrawing.Brush>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="#D8FFFFFF" Geometry="M2,9 L6,4 18,3 10,5 Z M42,3 L54,1 61,5 53,3 Z M3,26 L11,29 20,29 9,31 Z M54,28 L62,20 60,27 Z"/>
+                    <GeometryDrawing Brush="#9EEDF9FF" Geometry="M3,22 L10,13 5,16 5,14 11,11 14,7 10,15 14,13 10,17 Z M62,7 L58,14 55,16 58,11 54,12 59,9 Z"/>
+                </DrawingGroup>
+            </DrawingBrush.Drawing>
+        </DrawingBrush>
+        <Style x:Key="WinterCornerLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Frost}">
+                    <Setter Property="Background" Value="{StaticResource FrostCornerGlass}"/>
+                    <Setter Property="Foreground" Value="#172630"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <ControlTemplate x:Key="FrostCloseTemplate" TargetType="Label">
+            <Grid Background="Transparent">
+                <Grid x:Name="Twig" Width="30" Height="30" RenderTransformOrigin=".5,.5" IsHitTestVisible="False">
+                    <Grid.RenderTransform>
+                        <TransformGroup>
+                            <ScaleTransform x:Name="TwigScale"/>
+                            <RotateTransform x:Name="TwigTilt"/>
+                            <TranslateTransform x:Name="TwigLift"/>
+                        </TransformGroup>
+                    </Grid.RenderTransform>
+                    <Ellipse x:Name="WarmLight" Margin="-3" Opacity="0">
+                        <Ellipse.Fill>
+                            <RadialGradientBrush>
+                                <GradientStop Color="#FFFFEABA" Offset="0"/>
+                                <GradientStop Color="#D8FFD787" Offset=".45"/>
+                                <GradientStop Color="#00FFDB98" Offset="1"/>
+                            </RadialGradientBrush>
+                        </Ellipse.Fill>
+                    </Ellipse>
+                    <Image Source="/artwork/winter/Frost-close.png" Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"/>
+                </Grid>
+            </Grid>
+            <ControlTemplate.Triggers>
+                <Trigger Property="wpffrontend:EnemyControl.CloseHovered" Value="True">
+                    <Trigger.EnterActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TwigScale" Storyboard.TargetProperty="ScaleX" To="1.42" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigScale" Storyboard.TargetProperty="ScaleY" To="1.42" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigTilt" Storyboard.TargetProperty="Angle" To="-7" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigLift" Storyboard.TargetProperty="Y" To="-2" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="WarmLight" Storyboard.TargetProperty="Opacity" To=".9" Duration="0:0:0.14"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.EnterActions>
+                    <Trigger.ExitActions>
+                        <BeginStoryboard>
+                            <Storyboard>
+                                <DoubleAnimation Storyboard.TargetName="TwigScale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigScale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.14"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigTilt" Storyboard.TargetProperty="Angle" To="0" Duration="0:0:0.18"/>
+                                <DoubleAnimation Storyboard.TargetName="TwigLift" Storyboard.TargetProperty="Y" To="0" Duration="0:0:0.18"/>
+                                <DoubleAnimation Storyboard.TargetName="WarmLight" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.18"/>
+                            </Storyboard>
+                        </BeginStoryboard>
+                    </Trigger.ExitActions>
+                </Trigger>
+            </ControlTemplate.Triggers>
+        </ControlTemplate>
+        <Style x:Key="WinterCloseLabel" TargetType="Label" BasedOn="{StaticResource {x:Type Label}}">
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="wpffrontend:EnemyControl.CloseHovered" Value="True"/>
+                </Trigger>
+                <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Frost}">
+                    <Setter Property="Template" Value="{StaticResource FrostCloseTemplate}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
         <BitmapImage x:Key="Ink1" UriSource="/artwork/character-dividers/divider_01.png"/>
         <BitmapImage x:Key="Ink2" UriSource="/artwork/character-dividers/divider_02.png"/>
         <BitmapImage x:Key="Ink3" UriSource="/artwork/character-dividers/divider_03.png"/>
@@ -27,27 +114,35 @@
              size, and let the middle absorb differences in localized card widths. -->
         <DataTemplate x:Key="InkDivider">
             <Grid Height="9.5" IsHitTestVisible="False" RenderOptions.BitmapScalingMode="HighQuality">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="59"/>
-                    <ColumnDefinition Width="*"/>
-                    <ColumnDefinition Width="59"/>
-                </Grid.ColumnDefinitions>
-                <Rectangle Grid.Column="0">
-                    <Rectangle.Fill>
-                        <ImageBrush ImageSource="{Binding}" Viewbox="0,0,0.1,1" Stretch="Fill"/>
-                    </Rectangle.Fill>
-                </Rectangle>
-                <Rectangle Grid.Column="1">
-                    <Rectangle.Fill>
-                        <ImageBrush ImageSource="{Binding}" Viewbox="0.1,0,0.8,1" Stretch="Fill"/>
-                    </Rectangle.Fill>
-                </Rectangle>
-                <Rectangle Grid.Column="2">
-                    <Rectangle.Fill>
-                        <ImageBrush ImageSource="{Binding}" Viewbox="0.9,0,0.1,1" Stretch="Fill"/>
-                    </Rectangle.Fill>
-                </Rectangle>
+                <Grid x:Name="OrdinaryInk" Visibility="Hidden">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="59"/>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="59"/>
+                    </Grid.ColumnDefinitions>
+                    <Rectangle Grid.Column="0">
+                        <Rectangle.Fill>
+                            <ImageBrush ImageSource="{Binding}" Viewbox="0,0,0.1,1" Stretch="Fill"/>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle Grid.Column="1">
+                        <Rectangle.Fill>
+                            <ImageBrush ImageSource="{Binding}" Viewbox="0.1,0,0.8,1" Stretch="Fill"/>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                    <Rectangle Grid.Column="2">
+                        <Rectangle.Fill>
+                            <ImageBrush ImageSource="{Binding}" Viewbox="0.9,0,0.1,1" Stretch="Fill"/>
+                        </Rectangle.Fill>
+                    </Rectangle>
+                </Grid>
+                <wpffrontend:WinterLayer Part="Divider" Tag="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentPresenter}}"/>
             </Grid>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Off}">
+                    <Setter TargetName="OrdinaryInk" Property="Visibility" Value="Visible"/>
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
         <!-- Reuse the actual divider strokes for the vertical ink track and thumb. -->
         <ControlTemplate x:Key="InkScrollButton" TargetType="RepeatButton">
@@ -119,10 +214,8 @@
     <Viewbox StretchDirection="DownOnly">
     <Grid x:Name="CardContent" Width="{DynamicResource EnemyControlWidth}" MaxHeight="{DynamicResource CardHeightLimit}">
         <!-- The paper ends underneath the outer ink stroke of the frame. -->
-        <Border Margin="3,4.5,3,2" CornerRadius="5">
-            <Border.Background>
-                <ImageBrush ImageSource="/pexels-photo-235985.jpeg" Stretch="UniformToFill"/>
-            </Border.Background>
+        <Border Margin="3,4.5,3,2" CornerRadius="5" Background="{StaticResource CharacterParchment}">
+            <Border CornerRadius="5" Style="{StaticResource WinterParchmentTint}"/>
         </Border>
         <!-- Frame art follows the measured card. Its tall edge bitmaps must not size the card. -->
         <Canvas x:Name="FrameLayer" IsHitTestVisible="False">
@@ -153,9 +246,11 @@
             <Image Grid.Row="2" Grid.Column="2" Source="/artwork/character-frame/bottom_right.png"/>
         </Grid>
         </Canvas>
+        <wpffrontend:WinterLayer Part="Card"/>
         <DockPanel Margin="10">
             <Grid DockPanel.Dock="Top">
-                <Label x:Name="Level" d:Content="41" HorizontalAlignment="Left" VerticalAlignment="Top"/>
+                <wpffrontend:WinterLayer Part="Header" Margin="-10,-10,-10,0"/>
+                <Label x:Name="Level" Style="{StaticResource WinterCornerLabel}" d:Content="41" HorizontalAlignment="Left" VerticalAlignment="Top"/>
                 <StackPanel Margin="56,2">
                     <Label x:Name="EnemyName" Style="{StaticResource Bold}" d:Content="Дуэргар" HorizontalAlignment="Center" ClipToBounds="True" Content="{Binding Name2}"/>
                     <Label x:Name="ClassesAndLevels" d:Content="Fighter/Mage/Thief" HorizontalContentAlignment="Center">
@@ -167,8 +262,8 @@
                     </Label>
                     <Label x:Name="Race" d:Content="78m" HorizontalAlignment="Center" ClipToBounds="True"/>
                 </StackPanel>
-                <Label x:Name="CloseTarget" Content="×" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold"
-                       Width="44" Height="44" Padding="0" Background="Transparent" Cursor="Hand"
+                <Label x:Name="CloseTarget" Style="{StaticResource WinterCloseLabel}" Content="×" FontFamily="Segoe UI" FontSize="28" FontWeight="Bold"
+                       Width="44" Height="44" Padding="0" Cursor="Hand"
                        HorizontalAlignment="Right" VerticalAlignment="Top"
                        HorizontalContentAlignment="Center" VerticalContentAlignment="Center" MouseDown="Label_MouseDown"/>
             </Grid>
@@ -186,7 +281,7 @@
                     </ControlTemplate>
                 </ScrollViewer.Template>
             <StackPanel>
-            <ContentPresenter Content="{StaticResource Ink1}" ContentTemplate="{StaticResource InkDivider}"
+            <ContentPresenter Content="{StaticResource Ink1}" ContentTemplate="{StaticResource InkDivider}" Tag="0"
                               Visibility="{Binding Visibility, ElementName=BuffStack}"/>
             <wpffrontend:CenteredWrapPanel x:Name="BuffStack" Margin="5,0" Visibility="Collapsed">
                 <wpffrontend:CenteredWrapPanel.Resources>
@@ -197,7 +292,7 @@
                     </Style>
                 </wpffrontend:CenteredWrapPanel.Resources>
             </wpffrontend:CenteredWrapPanel>
-            <ContentPresenter Content="{StaticResource Ink2}" ContentTemplate="{StaticResource InkDivider}"/>
+            <ContentPresenter Content="{StaticResource Ink2}" ContentTemplate="{StaticResource InkDivider}" Tag="1"/>
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,1">
                 <!-- Only the base STR score animates - the "/exceptional" percentile (18/xx) is
                      baked into the Format string as a literal suffix, like Health's max HP. -->
@@ -208,7 +303,7 @@
                 <wpffrontend:RollingLabel Style="{StaticResource RollingLabelAttributes}" x:Name="WIS" HorizontalAlignment="Center" ClipToBounds="True" d:Text="WIS: 12"/>
                 <wpffrontend:RollingLabel Style="{StaticResource RollingLabelAttributes}" x:Name="CHA" HorizontalAlignment="Center" ClipToBounds="True" d:Text="CHR: 14"/>
             </StackPanel>
-            <ContentPresenter Content="{StaticResource Ink3}" ContentTemplate="{StaticResource InkDivider}"/>
+            <ContentPresenter Content="{StaticResource Ink3}" ContentTemplate="{StaticResource InkDivider}" Tag="2"/>
             <Grid Margin="1,0" UseLayoutRounding="True">
                 <Grid.Resources>
                     <Style TargetType="Image">
@@ -302,7 +397,7 @@
                 <Image Grid.Row="10" Grid.Column="2" Source="/icons/character/resist_missile.png"/>
                 <wpffrontend:RollingLabel x:Name="ResMissile" Grid.Row="10" Grid.Column="3" d:Text="Resist Missile: 0"/>
             </Grid>
-            <ContentPresenter Content="{StaticResource Ink4}" ContentTemplate="{StaticResource InkDivider}"
+            <ContentPresenter Content="{StaticResource Ink4}" ContentTemplate="{StaticResource InkDivider}" Tag="3"
                               Visibility="{Binding Visibility, ElementName=protectionsPanel}"/>
             <StackPanel x:Name="protectionsPanel" Margin="5,0" Visibility="Collapsed">
                 <StackPanel x:Name="featPanel" Visibility="Collapsed">
@@ -390,7 +485,7 @@
                     </ListView.Resources>
                 </ListView>
             </StackPanel>
-            <ContentPresenter Content="{StaticResource Ink5}" ContentTemplate="{StaticResource InkDivider}"
+            <ContentPresenter Content="{StaticResource Ink5}" ContentTemplate="{StaticResource InkDivider}" Tag="4"
                               Visibility="{Binding Visibility, ElementName=WeaponPanel}"/>
             <Border x:Name="WeaponPanel" Padding="6" Visibility="Collapsed"
                     TextElement.FontFamily="{DynamicResource FontFamily2}" TextElement.FontSize="{DynamicResource FontSize2}" TextElement.FontWeight="Bold">
@@ -448,7 +543,7 @@
 
             <!-- Items this creature is carrying that can be stolen via pickpocket
                  (BGEntity.Pockets already excludes ones with the Unstealable flag set). -->
-            <ContentPresenter Content="{StaticResource Ink2}" ContentTemplate="{StaticResource InkDivider}"
+            <ContentPresenter Content="{StaticResource Ink2}" ContentTemplate="{StaticResource InkDivider}" Tag="5"
                               Visibility="{Binding Visibility, ElementName=pocketsSection}"/>
             <Border x:Name="pocketsSection" Padding="4,1" Visibility="Collapsed">
                 <StackPanel>

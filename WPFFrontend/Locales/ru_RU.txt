@@ -1024,3 +1024,5 @@ Str_PreviousRadarRunning=Предыдущая копия BG Radar Overlay всё
 Str_RadarCloseTimeout=Не удалось вовремя закрыть BG Radar Overlay (процесс {0}).
 Str_ShowSpellArea=Затемнять землю за границей заклинания
 Str_OutlineSpellTargets=Обводить цели заклинания красным
+
+Str_WinterTheme=Новогоднее оформление

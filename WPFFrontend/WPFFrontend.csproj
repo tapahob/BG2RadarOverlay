@@ -8,7 +8,7 @@
     <StartupObject>WPFFrontend.App.EntryPoint</StartupObject>
     <AssemblyName>BG Radar Overlay</AssemblyName>
     <DefineConstants Condition="'$(PublishSingleFile)' == 'true' and '$(Configuration)' == 'Release'">$(DefineConstants);RADAR_AUTOUPDATE</DefineConstants>
-    <ApplicationIcon>ic.ico</ApplicationIcon>
+    <ApplicationIcon>ic-winter.ico</ApplicationIcon>
     <PlatformTarget>X64</PlatformTarget>
     <GenerateAssemblyInfo>false</GenerateAssemblyInfo>
     <ProduceReferenceAssembly>False</ProduceReferenceAssembly>
@@ -61,12 +61,16 @@
     <Resource Include="icons\not_found.png" />
     <Resource Include="icons\damage\*.png" />
     <Resource Include="icons\character\*.png" />
+    <Resource Include="artwork\winter\*.png" />
+    <Resource Include="artwork\winter\registration.json" />
     <Resource Include="artwork\character-frame\*.png" />
     <Resource Include="artwork\character-dividers\*.png" />
     <Resource Include="artwork\enemy-list-parchment.png" />
+    <Resource Include="artwork\enemy-list-winter\*.png" />
     <Resource Include="pexels-photo-235985.jpeg" />
     <Resource Include="CombatText\Art\*.png;CombatText\Art\*.json" />
     <Resource Include="radar.png" />
+    <Resource Include="artwork\radar-winter-hat.png" />
   </ItemGroup>
 
   <ItemGroup>

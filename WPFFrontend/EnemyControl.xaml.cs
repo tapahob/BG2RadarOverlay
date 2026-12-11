@@ -1,4 +1,4 @@
-﻿using BGOverlay;
+using BGOverlay;
 using System;
 using BGOverlay.Resources;
 using System.Collections.Generic;
@@ -17,15 +17,21 @@ namespace WPFFrontend
     /// </summary>
     public partial class EnemyControl : UserControl
     {
+        public static readonly DependencyProperty CloseHoveredProperty = DependencyProperty.RegisterAttached(
+            "CloseHovered", typeof(bool), typeof(EnemyControl), new PropertyMetadata(false));
+        public static bool GetCloseHovered(DependencyObject target) => (bool)target.GetValue(CloseHoveredProperty);
+        public static void SetCloseHovered(DependencyObject target, bool value) => target.SetValue(CloseHoveredProperty, value);
+
         private MainWindow mainWindow;
 
         private Dictionary<String, BuffControl> buffs = new Dictionary<string, BuffControl>();
 
         private readonly BitmapImage emptyBuffIcon = new(new Uri("pack://application:,,,/icons/not_found.png"));
 
-        public EnemyControl(BGEntity bgEntity, MainWindow mainWindow)
+        private EnemyControl() => InitializeComponent();
+
+        public EnemyControl(BGEntity bgEntity, MainWindow mainWindow) : this()
         {
-            InitializeComponent();
             CardContent.LayoutTransform = mainWindow.RadarPanelScale;
             init(bgEntity, mainWindow);
         }

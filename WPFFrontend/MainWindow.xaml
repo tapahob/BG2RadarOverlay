@@ -5,6 +5,7 @@
         xmlns:i="http://schemas.microsoft.com/xaml/behaviors"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:wpffrontend="clr-namespace:WPFFrontend"
+        xmlns:bg="clr-namespace:BGOverlay;assembly=BGOverlayAPI"
         xmlns:combat="clr-namespace:WPFFrontend.CombatText"
         mc:Ignorable="d" AllowsTransparency="True" WindowStyle="None" WindowStartupLocation="Manual"
         Title="BG Overlay" ShowActivated="False" Topmost="True" Height="1080" Width="1920" ResizeMode="NoResize">
@@ -21,11 +22,6 @@
                         <Border Name="border" BorderThickness="0" BorderBrush="Black" Background="{TemplateBinding Background}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter Property="Opacity" Value="0.7" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -53,13 +49,41 @@
                 <ColumnDefinition Width="250"/>
                 <ColumnDefinition Width="100"/>
             </Grid.ColumnDefinitions>
-            <Button Style="{StaticResource ResourceKey=MyButton}" Grid.Row="0" Margin="155 -15 0 0" MaxHeight="30" Background="#01FFFFFF" HorizontalAlignment="Left" Panel.ZIndex="1" BorderThickness="0" Grid.Column="1" x:Name="MinMaxBtn" Foreground="Black" FontWeight="Bold" FontFamily="Segoe Print" VerticalAlignment="Top"
+            <Button Style="{StaticResource ResourceKey=MyButton}" Grid.Row="0" Margin="155 -16 0 0" MaxHeight="34" Background="#01FFFFFF" HorizontalAlignment="Left" Panel.ZIndex="1" BorderThickness="0" Grid.Column="1" x:Name="MinMaxBtn" Foreground="Black" FontWeight="Bold" FontFamily="Segoe Print" VerticalAlignment="Top"
+                    Opacity="0.25" MouseEnter="RadarIcon_HoverChanged" MouseLeave="RadarIcon_HoverChanged"
                     MouseRightButtonDown="MinMaxBtn_MouseRightButtonDown" Click="MinMaxBtn_Click"
                     PreviewMouseLeftButtonDown="RadarIcon_PreviewMouseLeftButtonDown"
                     PreviewMouseMove="RadarIcon_PreviewMouseMove"
                     PreviewMouseLeftButtonUp="RadarIcon_PreviewMouseLeftButtonUp">
                 <Button.RenderTransform><TranslateTransform/></Button.RenderTransform>
-                <Image Source="/radar.png"/>
+                <Viewbox Height="{Binding MaxHeight, ElementName=MinMaxBtn}">
+                    <Grid x:Name="RadarIconArt" Width="42" Height="34" IsHitTestVisible="False">
+                        <Image x:Name="RadarFace" Source="/radar.png" Width="30" Height="30" HorizontalAlignment="Left" VerticalAlignment="Bottom">
+                            <!-- The cut falls inside the fur band so the metal corners cannot peek above it. -->
+                            <Image.Style>
+                                <Style TargetType="Image">
+                                    <Setter Property="Clip"><Setter.Value><RectangleGeometry Rect="0,12,30,18"/></Setter.Value></Setter>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Off}">
+                                            <Setter Property="Clip" Value="{x:Null}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Image.Style>
+                        </Image>
+                        <Image x:Name="RadarWinterHat" Source="/artwork/radar-winter-hat.png" VerticalAlignment="Top">
+                            <Image.Style>
+                                <Style TargetType="Image">
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Off}">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Image.Style>
+                        </Image>
+                    </Grid>
+                </Viewbox>
             </Button>
             <!-- Shown while waiting for the game process to launch, hidden once it's found -
                  see startWaitingForGameIndicator/stopWaitingForGameIndicator in code-behind. -->
@@ -87,11 +111,22 @@
                     </ListView.Background>
                     <ListView.Template>
                         <ControlTemplate TargetType="ListView">
-                            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                                <ScrollViewer Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                                    <ItemsPresenter/>
-                                </ScrollViewer>
+                            <Border x:Name="ListFrame" Background="{StaticResource CharacterParchment}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                                <Grid ClipToBounds="True">
+                                    <Border Style="{StaticResource WinterParchmentTint}"/>
+                                    <wpffrontend:EnemyListWinterArt x:Name="WinterArt" IsHitTestVisible="False"/>
+                                    <ScrollViewer x:Name="Rows" Margin="0,24,0,11" Focusable="False" CanContentScroll="True" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter/>
+                                    </ScrollViewer>
+                                </Grid>
                             </Border>
+                            <ControlTemplate.Triggers>
+                                <DataTrigger Binding="{Binding Path=(bg:Configuration.WinterDecoration)}" Value="{x:Static bg:WinterTheme.Off}">
+                                    <Setter TargetName="ListFrame" Property="Background" Value="{Binding Background, RelativeSource={RelativeSource TemplatedParent}}"/>
+                                    <Setter TargetName="WinterArt" Property="Visibility" Value="Collapsed"/>
+                                    <Setter TargetName="Rows" Property="Margin" Value="0"/>
+                                </DataTrigger>
+                            </ControlTemplate.Triggers>
                         </ControlTemplate>
                     </ListView.Template>
                     <ListView.ItemContainerStyle>

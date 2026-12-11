@@ -189,6 +189,8 @@
                                       ToolTip="{StaticResource OptionTooltip}" ToolTipOpening="OptionTooltip_Opening" FontFamily="Segoe Print" FontWeight="Bold"/>
                             <CheckBox x:Name="ShowPockets" VerticalContentAlignment="Center" d:Content="Show pockets" Content="{DynamicResource Str_ShowPockets}" FontFamily="Segoe Print" FontWeight="Bold"/>
                             <CheckBox x:Name="DebugMode" VerticalContentAlignment="Center" d:Content="Debug Mode" Content="{DynamicResource Str_DebugMode}" FontFamily="Segoe Print" FontWeight="Bold"/>
+                            <CheckBox x:Name="WinterDecorations" Content="{DynamicResource Str_WinterTheme}"
+                                      VerticalContentAlignment="Center" FontFamily="Segoe Print" FontWeight="Bold"/>
                             <DockPanel Margin="0,2">
                                 <Label Content="{DynamicResource Str_RadarScale}" Target="{Binding ElementName=RadarZoom}" Style="{StaticResource BoldSmall}"/>
                                 <TextBlock DockPanel.Dock="Right" Width="42" TextAlignment="Right" VerticalAlignment="Center"

@@ -1027,3 +1027,5 @@ Str_PreviousRadarRunning=The previous BG Radar Overlay is still running.
 Str_RadarCloseTimeout=Timed out closing BG Radar Overlay (PID {0}).
 Str_ShowSpellArea=Show spell area shading
 Str_OutlineSpellTargets=Outline affected creatures in red
+
+Str_WinterTheme=Winter Decorations
