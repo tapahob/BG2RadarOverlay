@@ -19,6 +19,8 @@
 
 using Microsoft::WRL::ComPtr;
 void startCombatEvents(const std::wstring& gameDirectory);
+void startHudVisibility();
+void publishHudVisibility();
 
 namespace {
 // Layout shared with GameFramePublisher.cs. The renderer owns the mapping;
@@ -255,7 +257,9 @@ BOOL WINAPI swapRadarBuffers(HDC dc) {
     std::unique_lock lock(renderLock, std::try_to_lock);
     HGLRC current = wglGetCurrentContext();
     HWND window = WindowFromDC(dc);
-    if (lock && current && wglGetCurrentDC() == dc && isGameWindow(window) && snapshot.update(window)) {
+    bool gameFrame = lock && current && wglGetCurrentDC() == dc && isGameWindow(window);
+    if (gameFrame) publishHudVisibility();
+    if (gameFrame && snapshot.update(window)) {
         if (gameContext != current || drawable != dc || !overlayContext) {
             if (overlayContext) wglDeleteContext(overlayContext);
             overlayContext = wglCreateContext(dc);
@@ -386,6 +390,7 @@ HRESULT WINAPI presentRadar(IDirect3DDevice9* device, const RECT* src, const REC
         if (lock && SUCCEEDED(device->GetCreationParameters(&creation)) &&
             isGameWindow(window ? window : creation.hFocusWindow) &&
             SUCCEEDED(device->GetBackBuffer(0, 0, D3DBACKBUFFER_TYPE_MONO, &back))) {
+            publishHudVisibility();
             ComPtr<IDirect3DSwapChain9> chain;
             D3DPRESENT_PARAMETERS params{};
             bool compositable = SUCCEEDED(device->GetSwapChain(0, &chain))
@@ -527,6 +532,7 @@ extern "C" __declspec(dllexport) void InitializeASI() {
         if (!shared || MH_Initialize() != MH_OK) return;
         const std::wstring gameDirectory(path, static_cast<size_t>(filename - path));
         startCombatEvents(gameDirectory);
+        startHudVisibility();
         swprintf_s(name, L"Local\\BG2Radar.Frame.1.%lu.Updated", GetCurrentProcessId());
         frameUpdated = CreateEventW(nullptr, FALSE, FALSE, name);
         if (frameUpdated) {

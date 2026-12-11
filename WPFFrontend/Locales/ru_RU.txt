@@ -1022,3 +1022,5 @@ Str_TabCombatText=Боевой текст
 Str_ShowCombatText=Показывать всплывающий боевой текст
 Str_PreviousRadarRunning=Предыдущая копия BG Radar Overlay всё ещё работает.
 Str_RadarCloseTimeout=Не удалось вовремя закрыть BG Radar Overlay (процесс {0}).
+Str_ShowSpellArea=Затемнять землю за границей заклинания
+Str_OutlineSpellTargets=Обводить цели заклинания красным

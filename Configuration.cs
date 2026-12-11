@@ -93,6 +93,8 @@ namespace BGOverlay
         public static bool ShowPockets { get; set; } = true;
         public static bool ShowCombatText { get; set; } = true;
         public static bool HideSpellForecast { get; set; }
+        public static bool ShowSpellArea { get; set; } = true;
+        public static bool OutlineSpellTargets { get; set; }
         public static bool NerdMode { get; set; }
         public static bool ShowCastingSpell { get; set; } = true;
         public static bool HideEnemyCastingSpells { get; set; } = false;
@@ -228,6 +230,8 @@ namespace BGOverlay
                 $"ShowPockets={ShowPockets}",
                 $"ShowCombatText={ShowCombatText}",
                 $"HideSpellForecast={HideSpellForecast}",
+                $"ShowSpellArea={ShowSpellArea}",
+                $"OutlineSpellTargets={OutlineSpellTargets}",
                 $"NerdMode={NerdMode}",
                 $"ShowCastingSpell={ShowCastingSpell}",
                 $"HideEnemyCastingSpells={HideEnemyCastingSpells}",
@@ -328,6 +332,8 @@ namespace BGOverlay
                 ShowPockets = getProperty(nameof(ShowPockets), "true").Equals("true");
                 ShowCombatText = getProperty(nameof(ShowCombatText), "true").Equals("true");
                 HideSpellForecast = getProperty(nameof(HideSpellForecast), "false").Equals("true");
+                ShowSpellArea = getProperty(nameof(ShowSpellArea), "true").Equals("true");
+                OutlineSpellTargets = getProperty(nameof(OutlineSpellTargets), "false").Equals("true");
                 NerdMode = getProperty(nameof(NerdMode), "false").Equals("true");
                 ShowCastingSpell = getProperty(nameof(ShowCastingSpell), "true").Equals("true");
                 HideEnemyCastingSpells = getProperty(nameof(HideEnemyCastingSpells), "false").Equals("true");

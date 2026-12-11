@@ -130,6 +130,8 @@ namespace WPFFrontend
             AddCombatChoices<CombatEasing>(CombatEasingPicker);
             ShowCombatText.Click += updateConfig;
             HideSpellForecast.Click += updateConfig;
+            ShowSpellArea.Click += updateConfig;
+            OutlineSpellTargets.Click += updateConfig;
             NerdMode.Click += updateConfig;
             ShowCastingSpell.Click += updateConfig;
             HideEnemyCastingSpells.Click += updateConfig;
@@ -581,6 +583,8 @@ namespace WPFFrontend
             Configuration.AnimateCharacterCardNumbers = this.AnimateCharacterCardNumbers.IsChecked == true;
             Configuration.ShowCombatText = ShowCombatText.IsChecked == true;
             Configuration.HideSpellForecast = HideSpellForecast.IsChecked == true;
+            Configuration.ShowSpellArea = ShowSpellArea.IsChecked == true;
+            Configuration.OutlineSpellTargets = OutlineSpellTargets.IsChecked == true;
             Configuration.NerdMode = NerdMode.IsChecked == true;
             Configuration.ShowCastingSpell = ShowCastingSpell.IsChecked == true;
             Configuration.HideEnemyCastingSpells = HideEnemyCastingSpells.IsChecked == true;
@@ -967,6 +971,8 @@ namespace WPFFrontend
                 this.AnimateCharacterCardNumbers.IsChecked = Configuration.AnimateCharacterCardNumbers;
                 ShowCombatText.IsChecked = Configuration.ShowCombatText;
                 HideSpellForecast.IsChecked = Configuration.HideSpellForecast;
+                ShowSpellArea.IsChecked = Configuration.ShowSpellArea;
+                OutlineSpellTargets.IsChecked = Configuration.OutlineSpellTargets;
                 NerdMode.IsChecked = Configuration.NerdMode;
                 ShowCastingSpell.IsChecked = Configuration.ShowCastingSpell;
                 HideEnemyCastingSpells.IsChecked = Configuration.HideEnemyCastingSpells;

@@ -88,6 +88,7 @@ namespace WPFFrontend
             _framePid = pid;
             _gameWindow = hwnd;
             _gameScreen = new GameScreen(_processHacker.Proc);
+            BuffLayer.SetAreaArt(_processHacker.ResourceManager);
             _combatEvents = new CombatEventReader(pid);
             _combatEvents.Poll(Environment.TickCount64, CombatLayer.Add, BuffLayer.ReceiveCast);
             _hasCombatEvents = _combatEvents.Connected;
@@ -99,6 +100,9 @@ namespace WPFFrontend
 
         private void stopGameFrames()
         {
+            _gameScreen?.SpellIndicator?.SetHidden(false);
+            _gameScreen?.Dispose();
+            _gameScreen = null;
             _combatEvents?.Dispose();
             _combatEvents = null;
             _hasCombatEvents = false;
@@ -599,7 +603,7 @@ namespace WPFFrontend
             var world = foreground || (Configuration.ShowCastingSpell && _insideGame && !IsIconic(_gameWindow))
                 ? _gameScreen.ActiveWorldGame() : IntPtr.Zero;
             bool showCasting = Configuration.ShowCastingSpell && world != IntPtr.Zero;
-            if (Configuration.HideSpellForecast || !foreground || world == IntPtr.Zero)
+            if ((Configuration.HideSpellForecast && !Configuration.ShowSpellArea) || !foreground || world == IntPtr.Zero)
             {
                 _spellPreview = null;
                 _nextSpellPreview = 0;
@@ -639,6 +643,7 @@ namespace WPFFrontend
             }
             else
                 BuffLayer.Clear();
+            _gameScreen.SpellIndicator?.SetHidden(BuffLayer.IsSpellAreaShaded);
             if (!_insideGame) updateDesktopBuffCursor(BuffLayer.IsIconHovered);
         }
 

@@ -168,6 +168,7 @@ namespace BGOverlay
                             hits++;
                         }
                         return new SpellProjectile { Area = SpellArea.FromProjectile(pro), Hits = hits, Impact = impact,
+                            AllegianceFlags = explosion ? pro[0x200] : 0,
                             Explosion = explosion, IgnoreCenter = (pro[0xC] & 16) != 0, Repeats = repeats };
                     }
                 }

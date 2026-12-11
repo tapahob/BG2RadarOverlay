@@ -962,3 +962,5 @@ Str_CenterBuffIcons=增益图标居中
 Str_MiniBuffScale=迷你增益栏缩放
 Str_BuffInkFilter=墨色滤镜
 Str_BuffInkFilterTooltip=加深角色面板上增益和法术免疫图标的颜色
+Str_ShowSpellArea=压暗法术范围外的地面
+Str_OutlineSpellTargets=用红色轮廓标出受影响的生物

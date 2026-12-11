@@ -925,3 +925,5 @@ Str_CenterBuffIcons=Centrer les icônes d’effets
 Str_MiniBuffScale=Échelle de la mini-barre d’effets
 Str_BuffInkFilter=Filtre à l’encre
 Str_BuffInkFilterTooltip=Assombrit les icônes d’effets et d’immunités aux sorts sur la fiche de personnage
+Str_ShowSpellArea=Assombrir le sol hors de la zone du sort
+Str_OutlineSpellTargets=Entourer en rouge les créatures affectées

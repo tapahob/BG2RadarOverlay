@@ -924,3 +924,5 @@ Str_CenterBuffIcons=Zarovnat ikony posílení na střed
 Str_MiniBuffScale=Měřítko minipanelu efektů
 Str_BuffInkFilter=Inkoustový filtr
 Str_BuffInkFilterTooltip=Ztmaví ikony posílení a imunity vůči kouzlům na kartě postavy
+Str_ShowSpellArea=Ztmavit prostor mimo oblast kouzla
+Str_OutlineSpellTargets=Červeně obrysovat zasažené tvory

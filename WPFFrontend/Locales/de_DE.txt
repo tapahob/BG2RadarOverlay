@@ -925,3 +925,5 @@ Str_CenterBuffIcons=Effektsymbole zentrieren
 Str_MiniBuffScale=Größe der Mini-Buffleiste
 Str_BuffInkFilter=Tintenfilter
 Str_BuffInkFilterTooltip=Verdunkelt die Symbole für Effekte und Zauberimmunitäten auf dem Charakterbogen
+Str_ShowSpellArea=Bereich außerhalb des Zaubers abdunkeln
+Str_OutlineSpellTargets=Betroffene Kreaturen rot umranden

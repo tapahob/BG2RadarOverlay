@@ -11,14 +11,35 @@ namespace BGOverlay
         public bool Explosion { get; internal set; }
         public bool IgnoreCenter { get; internal set; }
         public bool Repeats { get; internal set; }
+        internal int AllegianceFlags { get; set; }
+
+        public bool AcceptsAllegiance(byte caster, byte target)
+        {
+            // PRO explosion flags: bit 6 enables filtering, bit 7 selects allies.
+            if ((AllegianceFlags & 0x40) == 0) return true;
+            bool allies = (AllegianceFlags & 0x80) != 0;
+            if (caster <= 30) return allies ? target <= 30 : target >= 200;
+            if (caster >= 200) return allies ? target >= 200 : target <= 30;
+            bool neutral = target > 30 && target < 200;
+            return allies == neutral;
+        }
     }
 
     public sealed class SpellArea
     {
-        private enum Shape { Circle, Cone, Wall, Beam }
+        public enum Shape { Circle, Cone, Wall, Beam }
         private readonly Shape shape;
         private readonly int radius, extent;
         private readonly bool excludeCaster;
+        public Shape Kind => shape;
+        public int Radius => radius;
+        public int Extent => extent;
+        public const int BeamHalfWidth = 26;
+        public static double Facing(double vx, double vy)
+        {
+            const double step = Math.PI / 8;
+            return Math.Round(Math.Atan2(vy, vx) / step) * step;
+        }
 
         private SpellArea(Shape shape, int radius, int extent, bool excludeCaster)
         {
@@ -76,11 +97,10 @@ namespace BGOverlay
             {
                 double along = (dx * vx + dy * vy) / length;
                 // Lined-up projectiles cover a strip about 52 world pixels wide.
-                return along >= -length && along <= 0 && Math.Abs(dx * vy - dy * vx) <= 26 * length;
+                return along >= -length && along <= 0 && Math.Abs(dx * vy - dy * vx) <= BeamHalfWidth * length;
             }
             // GetDirection uses sixteen facings for cone and wall projectiles.
-            double step = Math.PI / 8;
-            double angle = Math.Round(Math.Atan2(vy, vx) / step) * step;
+            double angle = Facing(vx, vy);
             double cos = Math.Cos(angle), sin = Math.Sin(angle);
             if (shape == Shape.Wall)
                 return Math.Abs(dx * cos + dy * sin) <= extent && Math.Abs(dy * cos - dx * sin) <= radius;

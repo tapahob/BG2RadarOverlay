@@ -24,6 +24,8 @@ public sealed class MiniBuffLayer : FrameworkElement
     private readonly Dictionary<int, (string Name, Bitmap Icon)> castingSpells = new();
     private readonly Dictionary<int, (string Resref, uint GameTime)> peerCasts = new();
     private long nextSpellScan;
+    private SpellAreaRenderer spellArea;
+    internal void SetAreaArt(ResourceManager resources) => spellArea = new(resources);
 
     internal void ReceiveCast(int actor, string resref, uint gameTime)
     {
@@ -42,9 +44,11 @@ public sealed class MiniBuffLayer : FrameworkElement
     private readonly BitmapSource missingIcon = new BitmapImage(new Uri("pack://application:,,,/icons/not_found.png"));
     internal Drawing Frame => frame;
     internal bool IsIconHovered { get; private set; }
+    internal bool IsSpellAreaShaded { get; private set; }
 
     internal void Paint(Rect viewport, IReadOnlyList<BGEntity> actors, bool showBuffs, bool showCasting, Point? pointer, double scale, SpellPreview spellPreview)
     {
+        IsSpellAreaShaded = false;
         // Poll the simulation for spell changes separately from positioning the visible labels.
         long now = Environment.TickCount64;
         if (!showCasting)
@@ -88,6 +92,11 @@ public sealed class MiniBuffLayer : FrameworkElement
         using var dc = frame.Open();
         dc.PushTransform(toCanvas);
         dc.PushClip(new RectangleGeometry(viewport));
+        if (Configuration.ShowSpellArea && pointer.HasValue && spellPreview?.Area is { } area)
+        {
+            spellArea.Draw(dc, area, viewport);
+            IsSpellAreaShaded = true;
+        }
         BuffIcon hovered = null;
         BGEntity hoveredActor = null;
         foreach (var entity in actors)
@@ -264,6 +273,7 @@ public sealed class MiniBuffLayer : FrameworkElement
 
     internal void Clear()
     {
+        IsSpellAreaShaded = false;
         peerCasts.Clear();
         nextSpellScan = 0;
         castingSpells.Clear();

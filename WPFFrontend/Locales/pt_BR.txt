@@ -925,3 +925,5 @@ Str_CenterBuffIcons=Centralizar ícones de efeitos
 Str_MiniBuffScale=Escala da minibarra de efeitos
 Str_BuffInkFilter=Filtro de tinta
 Str_BuffInkFilterTooltip=Escurece os ícones de efeitos e de imunidade a magias na ficha de personagem
+Str_ShowSpellArea=Escurecer o terreno fora da área da magia
+Str_OutlineSpellTargets=Contornar em vermelho as criaturas afetadas

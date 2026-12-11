@@ -8,7 +8,7 @@ include(FetchContent)
 FetchContent_Declare(minhook GIT_REPOSITORY https://github.com/TsudaKageyu/minhook.git
                               GIT_TAG c3fcafdc10146beb5919319d0683e44e3c30d537)
 FetchContent_MakeAvailable(minhook)
-add_library(BG2Radar MODULE Radar.cpp CombatEvents.cpp CombatFeedback.asm)
+add_library(BG2Radar MODULE Radar.cpp CombatEvents.cpp CombatFeedback.asm HudVisibility.cpp)
 target_compile_features(BG2Radar PRIVATE cxx_std_17)
 target_compile_definitions(BG2Radar PRIVATE WIN32_LEAN_AND_MEAN NOMINMAX)
 target_link_libraries(BG2Radar PRIVATE minhook opengl32 gdi32 user32 d3d11 dcomp shell32 ole32)

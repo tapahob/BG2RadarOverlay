@@ -51,7 +51,10 @@ namespace WPFFrontend
         private bool previousMirror;
         private Point offset;
         internal BitmapSource Image { get; private set; }
+        internal Geometry Silhouette { get; private set; }
+        private readonly bool areaTarget;
         internal ActorOutline(ResourceManager resources) => art = new SpriteArt(resources);
+        internal ActorOutline(SpriteArt sharedArt) { art = sharedArt; areaTarget = true; }
 
         internal Rect Locate(BGEntity entity, Size canvas)
         {
@@ -127,7 +130,7 @@ namespace WPFFrontend
                 BitConverter.ToUInt16(cellState, 10), BitConverter.ToInt16(cellState, 8)));
         }
 
-        private static BitmapSource Trace(SpriteArt.Mask[] masks, bool mirror, out Point offset)
+        private BitmapSource Trace(SpriteArt.Mask[] masks, bool mirror, out Point offset)
         {
             const int pad = 2;
             int left = masks.Min(m => -m.CenterX) - pad, top = masks.Min(m => -m.CenterY) - pad;
@@ -142,6 +145,25 @@ namespace WPFFrontend
                 for (int x = 0; x < m.Width; x++)
                     if (m.Pixels[y * m.Width + x] != 0)
                         solid[(y - m.CenterY - top) * w + x - m.CenterX - left] = 1;
+            }
+            if (areaTarget)
+            {
+                var silhouette = new StreamGeometry { FillRule = FillRule.Nonzero };
+                using (var ctx = silhouette.Open())
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w;)
+                {
+                    if (solid[y * w + x] == 0) { x++; continue; }
+                    int start = x++;
+                    while (x < w && solid[y * w + x] != 0) x++;
+                    int a = mirror ? w - x : start, b = mirror ? w - start : x;
+                    ctx.BeginFigure(new Point(a, y), true, true);
+                    ctx.LineTo(new Point(b, y), false, false);
+                    ctx.LineTo(new Point(b, y + 1), false, false);
+                    ctx.LineTo(new Point(a, y + 1), false, false);
+                }
+                silhouette.Freeze();
+                Silhouette = silhouette;
             }
             // Trace the union so the body and its equipment share one edge. Leave
             // the interior transparent, including on creatures the game has hidden.
@@ -158,8 +180,8 @@ namespace WPFFrontend
                     if (distance > 4 || solid[i + dy * w + dx] != 0) continue;
                     int px = mirror ? w - 1 - x - dx : x + dx;
                     ref uint color = ref pixels[(y + dy) * w + px];
-                    if (distance <= 2) color = 0xFFFFD875;
-                    else if (color == 0) color = 0xDB49341D;
+                    if (distance <= 2) color = areaTarget ? 0xFFEC493B : 0xFFFFD875;
+                    else if (color == 0) color = areaTarget ? 0xB079231E : 0xDB49341D;
                 }
             }
             var bitmap = BitmapSource.Create(w, h, 96, 96, PixelFormats.Bgra32, null, pixels, w * 4);

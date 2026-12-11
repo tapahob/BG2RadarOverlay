@@ -925,3 +925,5 @@ Str_CenterBuffIcons=Centrar los iconos de efectos
 Str_MiniBuffScale=Escala de la minibarra de efectos
 Str_BuffInkFilter=Filtro de tinta
 Str_BuffInkFilterTooltip=Oscurece los iconos de efectos e inmunidades a conjuros en la ficha del personaje
+Str_ShowSpellArea=Oscurecer el exterior del área del conjuro
+Str_OutlineSpellTargets=Delinear en rojo a las criaturas afectadas

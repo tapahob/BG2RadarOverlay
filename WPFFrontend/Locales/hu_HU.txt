@@ -924,3 +924,5 @@ Str_CenterBuffIcons=Hatásikonok középre igazítása
 Str_MiniBuffScale=Mini hatássáv mérete
 Str_BuffInkFilter=Tintaszűrő
 Str_BuffInkFilterTooltip=Sötétíti a hatások és a varázslatimmunitások ikonjait a karakterlapon
+Str_ShowSpellArea=A varázslat hatóterületén kívüli rész elsötétítése
+Str_OutlineSpellTargets=Az érintett lények körvonalának kiemelése pirossal

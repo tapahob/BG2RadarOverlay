@@ -923,3 +923,5 @@ Str_CenterBuffIcons=強化効果アイコンを中央揃え
 Str_MiniBuffScale=ミニ効果バーの表示倍率
 Str_BuffInkFilter=インクフィルター
 Str_BuffInkFilterTooltip=キャラクターシートの強化効果と呪文耐性のアイコンを暗くします
+Str_ShowSpellArea=呪文の効果範囲外を暗くする
+Str_OutlineSpellTargets=効果対象の輪郭を赤で表示

@@ -925,3 +925,5 @@ Str_CenterBuffIcons=Centra le icone degli effetti
 Str_MiniBuffScale=Scala della mini barra effetti
 Str_BuffInkFilter=Filtro inchiostro
 Str_BuffInkFilterTooltip=Scurisce le icone degli effetti e delle immunità agli incantesimi nella scheda del personaggio
+Str_ShowSpellArea=Oscura il terreno fuori dall’area dell’incantesimo
+Str_OutlineSpellTargets=Evidenzia in rosso i contorni delle creature colpite

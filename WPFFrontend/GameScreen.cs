@@ -5,18 +5,22 @@ using System.IO;
 using System.Linq;
 using System.Reflection.PortableExecutable;
 using System.Text;
+using System.Windows;
 using BGOverlay;
 using static WinApiBindings.WinAPIBindings;
 
 namespace WPFFrontend;
 
-internal sealed record SpellPreview(string Tooltip, IReadOnlyDictionary<int, string> Overhead);
+internal sealed record SpellPreview(string Tooltip, IReadOnlyDictionary<int, string> Overhead, AreaPreview Area = null);
+internal sealed record AreaPreview(SpellArea Shape, Point Aim, Point Caster, Rect Camera,
+    IReadOnlyList<(BGEntity Actor, bool Affected)> Actors, IReadOnlyList<Rect> Hud = null);
 
-internal sealed class GameScreen
+internal sealed class GameScreen : IDisposable
 {
+    internal GameSpellAreaIndicator SpellIndicator { get; }
     private readonly IntPtr chitinGlobal;
     private readonly PriestCastingRules priestRules = new();
-    private readonly QuickItemBar quickBar = new();
+    private readonly GameHud hud;
     private readonly byte[] ability = new byte[20];
     private readonly byte[] camera = new byte[0x28];
     private readonly byte[] point = new byte[8];
@@ -35,6 +39,7 @@ internal sealed class GameScreen
 
     internal GameScreen(Process process)
     {
+        hud = new GameHud(process.Id);
         try
         {
             var module = process.MainModule;
@@ -42,8 +47,9 @@ internal sealed class GameScreen
             using var image = new PEReader(file);
             var code = image.PEHeaders.SectionHeaders.First(s => s.Name == ".text");
             var bytes = image.GetSectionData(code.VirtualAddress).GetContent().AsSpan();
+            SpellIndicator = new GameSpellAreaIndicator(Configuration.hProc, module.BaseAddress + code.VirtualAddress, bytes);
             priestRules.Read(bytes, code.VirtualAddress, module.BaseAddress);
-            quickBar.Locate(bytes, code.VirtualAddress, module);
+            hud.Locate(bytes, code.VirtualAddress, module);
 
             // EEex's InfinityLoader.db locates g_pBaldurChitin from this instruction
             // sequence. Resolve the RIP-relative load once for this game build.
@@ -64,6 +70,8 @@ internal sealed class GameScreen
             Logger.Error("Could not locate the active game screen for casting labels", ex);
         }
     }
+
+    public void Dispose() => hud.Dispose();
 
     internal IntPtr ActiveWorldGame()
     {
@@ -110,7 +118,7 @@ internal sealed class GameScreen
         if (game == IntPtr.Zero || scanner.ResourceManager == null) return null;
         int state = ReadInt16(game + 0x4030);
         bool aiming = state is 1 or 2 && ReadByte(game + 0x4038) == 20;
-        int quick = !aiming && state == 0 ? quickBar.HoveredSlot(game) : -1;
+        int quick = !aiming && !Configuration.HideSpellForecast && state == 0 ? hud.HoveredQuickSlot(game) : -1;
         if (!aiming && quick < 0) return null;
         int visible = ReadByte(game + 0x6590);
         if (visible >= 12) return null;
@@ -162,19 +170,41 @@ internal sealed class GameScreen
         {
             if (!TryGetWorldCursor(area, out int mx, out int my) ||
                 !ReadPoint(casterPtr + 0xC, out int cx, out int cy)) return null;
+            // A creature-targeted ray ends at the picked sprite's ground position,
+            // even when the pointer is over its head or weapon.
+            if (state == 2 && targetPtr != IntPtr.Zero && ReadPointer(targetPtr + 0x18) == area &&
+                ReadPoint(targetPtr + 0xC, out int tx, out int ty))
+            {
+                mx = tx;
+                my = ty;
+            }
+            if (footprint.Kind != SpellArea.Shape.Circle && cx == mx && cy == my) return null;
+            int width = BitConverter.ToInt32(camera, 0x20) - BitConverter.ToInt32(camera, 0x18);
+            int height = BitConverter.ToInt32(camera, 0x24) - BitConverter.ToInt32(camera, 0x1C);
+            if (width <= 0 || height <= 0 || !ReadPoint(area + 0x5C8 + 0xC0, out int left, out int top)) return null;
             var labels = new Dictionary<int, string>();
+            var targets = new List<(BGEntity, bool)>();
+            byte casterEA = ReadByte(casterPtr + 0x38);
             foreach (var actor in actors)
             {
                 var ptr = actor.GetCurrentSpriteAddress();
                 if (ptr == IntPtr.Zero || ReadPointer(ptr + 0x18) != area ||
                     !ReadPoint(ptr + 0xC, out int x, out int y) ||
                     !footprint.Contains(mx, my, cx, cy, x, y, actor.Id == selected)) continue;
+                byte ea = ReadByte(ptr + 0x38);
+                if (ReadInt16(ptr + 0x4C) <= 0 || (ea != 2 && ReadByte(ptr + 0x3F73) != 0)) continue;
+                bool affected = forecast.Ability.Projectile.AcceptsAllegiance(casterEA, ea);
+                targets.Add((actor, affected));
+                if (!affected || Configuration.HideSpellForecast) continue;
                 string label = forecast.Label(ptr, primary: actor.Id == picked);
                 if (label != null) labels[actor.Id] = label;
             }
-            return labels.Count == 0 ? null : new SpellPreview(null, labels);
+            var panels = Configuration.ShowSpellArea ? hud.OccupiedRegions() : null;
+            var preview = panels != null ? new AreaPreview(footprint, new Point(mx, my),
+                new Point(cx, cy), new Rect(left, top, width, height), targets, panels) : null;
+            return labels.Count == 0 && preview == null ? null : new SpellPreview(null, labels, preview);
         }
-        if (targetPtr == IntPtr.Zero || ReadPointer(targetPtr + 0x18) != area) return null;
+        if (Configuration.HideSpellForecast || targetPtr == IntPtr.Zero || ReadPointer(targetPtr + 0x18) != area) return null;
         var result = forecast.Label(targetPtr, primary: true);
         return result == null ? null : new SpellPreview(result, null);
     }

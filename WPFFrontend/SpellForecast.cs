@@ -59,7 +59,8 @@ internal sealed class SpellForecast
             child.castEffect = launch;
             child.recipient = launch.Target == 1 || item.TargetType == 5 ? caster :
                 picked == IntPtr.Zero ? null : SpellTargetStats.Read(picked);
-            return child.recipient != null ? child : null;
+            // A ground-targeted scroll still has an area while hovering empty ground.
+            return child.recipient != null || child.Ability.Projectile.Area != null ? child : null;
         }
         // CItem::GetAbilityEffect initializes direct effects at level 10.
         return new SpellForecast(item, caster, 10, false, game, rules, resources);
@@ -138,6 +139,7 @@ internal sealed class SpellForecast
 
     internal string Label(IntPtr sprite, bool primary)
     {
+        if (castEffect != null && recipient == null) return null;
         var target = sprite == caster.Sprite ? caster : SpellTargetStats.Read(sprite);
         if (target == null) return null;
         bool party = false;
@@ -291,6 +293,7 @@ internal sealed class SpellForecast
 
         internal void AddSpell(SpellAbility ability, int casterLevel, double gate, int hits, bool bypassMR, int depth, Roll parent)
         {
+            if (ability != null && !ability.Projectile.AcceptsAllegiance(cast.caster.Allegiance, target.Allegiance)) return;
             if (ability == null || depth >= 6 || !path.Add(ability.ResRef)) { Partial = true; return; }
             int breathFaces = 20;
             int scope = ++scopeCounter;

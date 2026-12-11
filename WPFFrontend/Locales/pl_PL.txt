@@ -924,3 +924,5 @@ Str_CenterBuffIcons=Wyśrodkuj ikony wzmocnień
 Str_MiniBuffScale=Skala minipaska efektów
 Str_BuffInkFilter=Filtr atramentowy
 Str_BuffInkFilterTooltip=Przyciemnia ikony wzmocnień i odporności na zaklęcia na karcie postaci
+Str_ShowSpellArea=Przyciemnij teren poza obszarem czaru
+Str_OutlineSpellTargets=Obrysuj na czerwono istoty objęte czarem

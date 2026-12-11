@@ -37,6 +37,7 @@ internal sealed class SpellTargetStats
     internal bool CanEvade => (Int(0) & 0x20) == 0 && (ReadInt32(Sprite + 0x1120 + 0xC88 + 7 * 4) & (1 << 28)) != 0;
     internal int Int(int offset) => BitConverter.ToInt32(data, offset);
     internal Class ClassId => (Class)ids[3];
+    internal byte Allegiance => ids[0];
     internal int? Identity(int file) => file switch
     {
         >= 2 and <= 5 => ids[file - 2], 6 => ids[13],
