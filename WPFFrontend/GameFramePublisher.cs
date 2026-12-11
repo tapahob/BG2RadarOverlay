@@ -374,7 +374,7 @@ namespace WPFFrontend
                         var rect = areaOf(item);
                         rect.Intersect(areaOf(ListView));
                         addTarget(rect, () => changeEnemyControlStateByEntity(
-                            _processHacker.entityList.FirstOrDefault(e => e.tag == row.Tag)), null,
+                            _processHacker.OnScreenActors.FirstOrDefault(e => e.tag == row.Tag)), null,
                             StackPanel, row);
                     }
                 }
@@ -633,7 +633,7 @@ namespace WPFFrontend
                     if (viewport.Contains(local) && MainCanvas.InputHitTest(local) == null
                         && !isGameOptionsInput(cursor.X, cursor.Y)) pointer = local;
                 }
-                var actors = _spellPreview?.Overhead == null ? _processHacker.OverheadActors : _processHacker.TargetingActors;
+                var actors = _spellPreview?.Overhead == null ? _processHacker.OnScreenActors : _processHacker.TargetingActors;
                 BuffLayer.Paint(viewport, actors, showBuffs, showCasting, pointer,
                     RadarPanelScale.ScaleX, _spellPreview);
             }

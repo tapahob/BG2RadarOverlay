@@ -154,7 +154,7 @@ namespace WPFFrontend
                     try
                     {
                         _processHacker.MainLoop();
-                        foreach (var item in _processHacker.NearestEnemies)
+                        foreach (var item in _processHacker.OnScreenActors)
                         {
                             updateControls(item);
                         }
@@ -736,7 +736,7 @@ namespace WPFFrontend
 
                     BGEntity entry = null;
 
-                    entry = _processHacker.entityList.FirstOrDefault(
+                    entry = _processHacker.OnScreenActors.FirstOrDefault(
                         x => x.X > 0 &&
                         Math.Abs(x.MousePosX + x.MousePosX1 - x.X) < 18
                         && Math.Abs(x.MousePosY + x.MousePosY1 - x.Y) < 18);
@@ -775,7 +775,7 @@ namespace WPFFrontend
             // The ListView only carries the lightweight EnemyListRow view-model (name/HP for
             // display) - look the full, current BGEntity back up by tag for changeEnemyControlStateByEntity,
             // the same way MouseHook_MouseEvent already does for its own right-click hit test.
-            var content = _processHacker.entityList.FirstOrDefault(x => x.tag == row.Tag);
+            var content = _processHacker.OnScreenActors.FirstOrDefault(x => x.tag == row.Tag);
             if (content == null) return;
 
             //var bounds = ph.getScreenDimensions();

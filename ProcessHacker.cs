@@ -28,19 +28,16 @@ namespace BGOverlay
         public event ProcessStateChangedHandler ProcessHooked;
         public event Action<int, BGEntity, int> HealthLost;
 
-        public List<BGEntity> entityList;
-
         public ObservableCollection<String> TextEntries = new ObservableCollection<string>();
         public ResourceManager ResourceManager { get; private set; }
         public List<BGEntity> NearestEnemies { get; private set; }
-        // A completed scan for the overhead display, including actors hidden from the radar list.
-        private volatile BGEntity[] overheadActors = Array.Empty<BGEntity>();
-        public IReadOnlyList<BGEntity> OverheadActors => overheadActors;
+        // All actors in the viewport, including those hidden from the radar list.
+        private volatile BGEntity[] onScreenActors = Array.Empty<BGEntity>();
+        public IReadOnlyList<BGEntity> OnScreenActors => onScreenActors;
         // The selected caster can be off screen, or hidden by the radar list filters.
         private volatile BGEntity[] targetingActors = Array.Empty<BGEntity>();
         public IReadOnlyList<BGEntity> TargetingActors => targetingActors;
 
-        private List<BGEntity> entityListTemp = new List<BGEntity>();
         private List<BGEntity> allEntities    = new List<BGEntity>();
         private static IntPtr entityListPtr   = IntPtr.Zero;
         public static string gameName = "Baldur";
@@ -113,7 +110,6 @@ namespace BGOverlay
 
             TwitchRelayClient.Instance.UpdateConfig(Configuration.TwitchIntegrationEnabled, Configuration.TwitchRelayUrl, Configuration.TwitchStreamKey, Configuration.TwitchControlKey, Configuration.TwitchBroadcasterLogin);
 
-            entityListTemp.Clear();
             allEntities.Clear();
             seenIndexes.Clear();
             if (Proc.HasExited)
@@ -182,7 +178,7 @@ namespace BGOverlay
 
                         // The pooled template is never mutated - RefreshedCopy() hands back a
                         // brand new object each time (cheap: it only re-reads the volatile
-                        // fields, the static ones are copied in memory) so entityListTemp
+                        // fields, the static ones are copied in memory) so allEntities
                         // always holds a fresh, private-to-this-tick snapshot, same as when
                         // every entity was fully reconstructed from scratch.
                         BGEntity newEntity = null;
@@ -255,26 +251,8 @@ namespace BGOverlay
                         if (newEntity.Name2 == "<ERROR>" || newEntity.CurrentHP == 0)
                             continue;
 
-                        allEntities.Add(newEntity);
-                        if (Configuration.HidePartyMembers)
-                        {
-                            if (newEntity.EnemyAlly == 2)
-                                continue;
-                        }
-
-                        if (Configuration.HideNeutrals)
-                        {
-                            if (newEntity.EnemyAlly == 128)
-                                continue;
-                        }
-
-                        if (Configuration.HideAllies)
-                        {
-                            if (newEntity.EnemyAlly == 4)
-                                continue;
-                        }
                         newEntity.tag = index;
-                        entityListTemp.Add(newEntity);
+                        allEntities.Add(newEntity);
                     }
                     catch (Exception ex)
                     {
@@ -297,22 +275,20 @@ namespace BGOverlay
 
             CycleProfiler.Instance.MarkPrune();
 
-            entityList = entityListTemp;
-
-            overheadActors = allEntities.Where(clip).ToArray();
+            onScreenActors = allEntities.Where(clip).ToArray();
             targetingActors = allEntities.ToArray();
             if (allEntities.Count == 0)
             {
                 entityListPtr = entityListPtr == staticEntityList27 ? staticEntityList26 : staticEntityList27;
             }
-            this.NearestEnemies = entityListTemp.Where(y => clip(y)).ToList();
+            NearestEnemies = onScreenActors.Where(actor =>
+                !(Configuration.HidePartyMembers && actor.EnemyAlly == 2) &&
+                !(Configuration.HideNeutrals && actor.EnemyAlly == 128) &&
+                !(Configuration.HideAllies && actor.EnemyAlly == 4)).ToList();
             TextEntries         = new ObservableCollection<string>(NearestEnemies.Select(x => x.ToString()));
 
             CycleProfiler.Instance.MarkFilter();
 
-            // allEntities (not entityListTemp/NearestEnemies) - those are already filtered by
-            // the HidePartyMembers/HideNeutrals/HideAllies radar display options, which have
-            // nothing to do with what gets sent to the relay.
             if (Configuration.TwitchIntegrationEnabled)
             {
                 var partyMembers = allEntities.Where(x => x.EnemyAlly == 2).ToList();
@@ -350,7 +326,7 @@ namespace BGOverlay
 
         public void Init()
         {
-            overheadActors = Array.Empty<BGEntity>();
+            onScreenActors = Array.Empty<BGEntity>();
             targetingActors = Array.Empty<BGEntity>();
             Logger.Init();
             Logger.Info("Waiting for game process ...");
@@ -374,7 +350,6 @@ namespace BGOverlay
             makeBorderless(Proc.MainWindowHandle);
             this.hProc      = WinAPIBindings.OpenProcess(WinAPIBindings.ProcessAccessFlags.All, false, Proc.Id);
             this.moduleBase = Proc.MainModule.BaseAddress;
-            this.entityList = new List<BGEntity>();
             Configuration.hProc = hProc;
 
             ProcessHooked?.Invoke(Proc.ProcessName, Proc.Id);
