@@ -33,6 +33,19 @@ void require(bool ok, const char* scenario) {
     if (!ok) throw std::runtime_error(scenario);
 }
 
+void checkCastRefresh() {
+    CastAnnouncements casts;
+    require(!casts.due(1, 0, 0), "idle sprites send nothing");
+    require(casts.due(1, 10, 0) && casts.due(129, 20, 1), "independent casters start immediately");
+    require(!casts.due(1, 10, 249) && casts.due(1, 10, 250),
+        "a dropped start is repaired at the next refresh");
+    require(casts.due(1, 0, 251) && !casts.due(1, 0, 500) && casts.due(1, 0, 501) &&
+        casts.due(1, 0, 751) && !casts.due(1, 0, 1001),
+        "a dropped stop has two spaced retries, then idle traffic ceases");
+    require(casts.due(129, 0, 1002) && casts.due(129, 30, 1003) && !casts.due(129, 30, 1252) &&
+        casts.due(129, 30, 1253), "a new cast supersedes the pending clear");
+}
+
 // Two clients with different cameras and object IDs, connected at the same
 // SendSpecificMessage / FetchMessage boundary used by the game.
 void checkPeerEvents() {
@@ -62,8 +75,9 @@ void checkPeerEvents() {
         ++sends;
         return 1;
     };
+    static bool mappingReady = true;
     findRemote = [](void*, int player, int object, int* actor) {
-        if (player != 41 || object != 321) return 0;
+        if (!mappingReady || player != 41 || object != 321) return 0;
         *actor = 73;
         return 1;
     };
@@ -87,6 +101,10 @@ void checkPeerEvents() {
             impact.kind == kind && impact.damage == amount && impact.x == 0.25f,
             "off-screen attack delivered once in receiver coordinates without rebroadcast");
     }
+    mappingReady = false;
+    auto unbound = deliver();
+    require(events.cursor == ++before && unbound.actor == -1 && unbound.kind == WeaponIneffective &&
+        unbound.x == 0.25f, "draw a positioned impact while object mapping catches up");
     receiver.area[0x204] = 'X';
     deliver();
     receiver.area[0x204] = 'A';
@@ -107,6 +125,9 @@ void checkPeerEvents() {
     require(sends == count, "a replica does not announce a cast");
     setField(caster, 0x50, 41);
     onUpdateSprite(caster);
+    deliver();
+    require(events.cursor == before, "an unmapped spell never labels another actor");
+    mappingReady = true;
     auto casting = deliver();
     require(sends == count + 1 && casting.kind == CastState && casting.actor == 73 &&
         !std::memcmp(&casting.x, "SPPR103", 8), "deliver Cure Light Wounds to the remote caster label");
@@ -301,5 +322,6 @@ int wmain(int argc, wchar_t** argv) {
     setField(attacker, 0x38, Byte(2));
     combatFeedback(attacker, 0x25, 0, actor.sprite, 0, -1, 0, &forwarded);
     require(events.cursor == beforeBlock + 2, "friendly ineffective attack still shows on a party member");
+    checkCastRefresh();
     checkPeerEvents();
 }

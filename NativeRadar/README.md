@@ -22,6 +22,8 @@ Combat Text displays weapon hits, misses, critical hits, backstabs and elemental
 
 For multiplayer combat text, update the companion and BG2Radar.asi on each player's machine and restart the game. The module shares resolved hits, misses and current spell casts over the existing game session. Each radar places damage in its own camera view and shows casting labels using its own language and display settings.
 
+After a rejoin, hits and misses in the visible area can appear as soon as their messages arrive, even while the game is still matching network objects to local creatures. Casting labels need that match. While a caster updates, its radar refreshes the active spell every quarter second and repeats the end of a cast twice in case a message was lost. Past hits are never replayed on reconnect.
+
 With EEex installed on a supported build, floating damage uses the engine's individual damage events, including the amount after resistance and the damage type. Radar installs M_RDRCRT.lua in the game's override folder alongside the native installation and checks for it again at startup, including when EEex was added later. Restart the game through InfinityLoader to load the script. For a manual installation, copy M_RDRCRT.lua from GameFiles/override into the game's override folder. The script uses EEex's base weapon damage listener and works independently of the Twitch bridge. If the script or listener is absent, critical hits show the usual damage-type style. Misses are available when the game's hit-roll entry point is intact.
 
 ## Building

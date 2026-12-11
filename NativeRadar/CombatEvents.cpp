@@ -113,14 +113,17 @@ void receivePeer(const Byte* data, unsigned size, Byte* game) {
     auto area = field<Byte*>(game, 0x6598 + 8 * visible);
     if (!area || std::memcmp(e.area, area + 0x204, 8)) return;
     int actor;
-    if (!findRemote(game + 0x6500, e.player, e.object, &actor)) return;
+    bool mapped = findRemote(game + 0x6500, e.player, e.object, &actor) != 0;
     if (e.kind == CastState) {
+        if (!mapped) return; // A label follows a specific sprite. Active casts are refreshed.
         Event state{GetTickCount64(), actor, CastState, field<int>(game, 0x3FA0)};
         // Cast slots carry a resref in the eight bytes used for an impact's anchor.
         std::memcpy(reinterpret_cast<Byte*>(&state) + offsetof(Event, x), e.spell, 8);
         emit(state);
     } else if (e.damage > 0 || e.kind == Miss || e.kind == WeaponIneffective) {
-        project(area, actor, Kind(e.kind), e.damage, e.x, e.y);
+        // After joining or reloading, object mappings can lag behind the visible area.
+        // The impact already has a world anchor. Its actor ID is only used for stacking.
+        project(area, mapped ? actor : -1, Kind(e.kind), e.damage, e.x, e.y);
     }
 }
 
@@ -131,24 +134,50 @@ Byte* onFetch(void* net, int* from, int* to, unsigned* size) {
     return data;
 }
 
+// Refresh from the sprite's current state. A newer cast replaces pending clears.
+// Only actors casting or finishing a cast occupy a slot.
+struct CastAnnouncements {
+    struct Entry { int actor; uint64_t ref, tick; unsigned clearsLeft; };
+    std::array<Entry, 128> recent{};
+    size_t count = 0;
+
+    bool due(int actor, uint64_t ref, uint64_t now) {
+        constexpr unsigned refreshMs = 250;
+        size_t i = 0;
+        while (i < count && recent[i].actor != actor) ++i;
+        if (i == count) {
+            if (!ref) return false;
+            if (count < recent.size()) ++count;
+            else {
+                i = 0;
+                for (size_t j = 1; j < count; ++j)
+                    if (recent[j].tick < recent[i].tick) i = j;
+            }
+        } else {
+            auto& previous = recent[i];
+            if (previous.ref == ref && now - previous.tick < refreshMs) return false;
+            if (!ref && !previous.ref) {
+                previous.tick = now;
+                if (--previous.clearsLeft == 0) recent[i] = recent[--count];
+                return true;
+            }
+        }
+        recent[i] = {actor, ref, now, ref ? 0u : 2u};
+        return true;
+    }
+};
+
 void onUpdateSprite(void* sprite) {
+    static thread_local CastAnnouncements casts;
     auto net = session();
-    if (net && field<int>(sprite, 0x50) == field<int>(net, 0x15C)) {
+    if (!net) casts.count = 0;
+    else if (field<int>(sprite, 0x50) == field<int>(net, 0x15C)) {
         auto area = field<Byte*>(sprite, 0x18);
         auto spell = field<int>(sprite, 0x4998) ? field<Byte*>(sprite, 0x4AE0) : nullptr;
         uint64_t ref = spell ? field<uint64_t>(spell, 8) : 0;
-        // Repeat active casts for late joiners and companions that attach mid-cast.
-        struct LastCast { int actor; uint64_t ref, tick; };
-        static thread_local std::array<LastCast, 128> recent{};
         int actor = field<int>(sprite, 0x48);
-        auto& last = recent[(unsigned(actor) ^ (unsigned(actor) >> 16)) % recent.size()];
-        if (area && (ref || (last.actor == actor && last.ref))) {
-            auto now = GetTickCount64();
-            if (last.actor != actor || last.ref != ref || now - last.tick >= 250) {
-                broadcast(net, sprite, area, CastState, 0, 0, 0, ref);
-                last = {actor, ref, now};
-            }
-        }
+        if (area && casts.due(actor, ref, GetTickCount64()))
+            broadcast(net, sprite, area, CastState, 0, 0, 0, ref);
     }
     updateSprite(sprite);
 }

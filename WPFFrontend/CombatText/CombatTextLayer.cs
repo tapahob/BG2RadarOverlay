@@ -34,7 +34,7 @@ public sealed class CombatTextLayer : FrameworkElement
     {
         if (!Configuration.ShowCombatText) return;
         foreach (var effect in effects)
-            if (effect.Target == impact.Actor) effect.Push(time);
+            if (impact.Actor != -1 && effect.Target == impact.Actor) effect.Push(time);
         if (effects.Count == 128) effects.RemoveAt(0);
         effects.Add(new FloatingText.Effect(impact.Actor, impact.Anchor, impact.Kind, impact.Amount, time, flyLeft));
         flyLeft = !flyLeft;
