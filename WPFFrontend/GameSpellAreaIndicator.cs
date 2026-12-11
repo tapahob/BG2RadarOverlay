@@ -20,7 +20,7 @@ internal sealed class GameSpellAreaIndicator
     private readonly byte[] live = new byte[stock.Length];
     private readonly byte[] change = new byte[1];
     private readonly IntPtr process, address;
-    private bool hidden;
+    private bool? hidden;
     private long retryAt;
 
     internal GameSpellAreaIndicator(IntPtr process, IntPtr codeBase, ReadOnlySpan<byte> code)
@@ -29,12 +29,8 @@ internal sealed class GameSpellAreaIndicator
         int offset = code.IndexOf(stock);
         if (offset < 0 || code[(offset + 1)..].IndexOf(stock) >= 0) return;
         address = codeBase + offset;
-        // A previous companion may have exited abruptly while an area was shaded.
-        if (ReadGate() && live[Opcode] == Skip)
-        {
-            hidden = true;
-            SetHidden(false);
-        }
+        // The game can outlive the companion. Apply the saved option to the live state.
+        SetHidden(Configuration.ShowSpellArea);
     }
 
     private bool ReadGate()
