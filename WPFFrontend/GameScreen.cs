@@ -97,10 +97,13 @@ internal sealed class GameScreen : IDisposable
         var chitin = ReadPointer(chitinGlobal);
         if (chitin == IntPtr.Zero) return false;
         var cursor = ReadPointer(chitin + 0x1088);
-        // RenderAOE checks the visible cursor too, so moving over the HUD
-        // doesn't leave a preview pinned to the last world position.
-        if (cursor == IntPtr.Zero || ReadInt32(cursor + 0x558) != 20 ||
-            !ReadPoint(chitin + 0xF98, out int mx, out int my) ||
+        if (cursor == IntPtr.Zero) return false;
+        // The game swaps the spell cursor (20) for blocked ground (6) at obstacles.
+        // Penumbra follows the pointer across both while spell targeting is active.
+        int icon = ReadInt32(cursor + 0x558);
+        bool shadeBlockedGround = icon == 6 && Configuration.ShowSpellArea && Configuration.AreaStyle == SpellAreaStyle.Penumbra;
+        if (icon != 20 && !shadeBlockedGround) return false;
+        if (!ReadPoint(chitin + 0xF98, out int mx, out int my) ||
             !ReadInto(area + 0x5C8 + 0x60, camera, camera.Length)) return false;
         int Field(int offset) => BitConverter.ToInt32(camera, offset - 0x60);
         int left = Field(0x68), top = Field(0x6C), right = Field(0x70), bottom = Field(0x74);
