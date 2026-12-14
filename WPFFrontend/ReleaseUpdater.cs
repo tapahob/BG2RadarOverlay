@@ -22,6 +22,8 @@ internal static class ReleaseUpdater
     private const string ExeName = "BG Radar Overlay.exe";
     private const string LauncherVariable = "BG2RADAR_UPDATE_LAUNCHER";
     private const string LocalesVariable = "BG2RADAR_CUSTOM_LOCALES";
+    private const int ArchiveBufferSize = 64 * 1024;
+    private const FileOptions ArchiveOptions = FileOptions.Asynchronous | FileOptions.SequentialScan;
     private static readonly Version Current = typeof(ReleaseUpdater).Assembly.GetName().Version;
     private static readonly HttpClient Client = new() { Timeout = TimeSpan.FromMinutes(15) };
     internal static string LauncherPath { get; private set; }
@@ -123,7 +125,7 @@ internal static class ReleaseUpdater
             // Keep the verified file open without write or delete sharing while tar reads it.
             using (var archive = File.OpenRead(archivePath))
             {
-                if (!MatchesDigest(archive, approvals.GetValue(version.ToString()) as string))
+                if (!MatchesDigest(SHA256.HashData(archive), approvals.GetValue(version.ToString()) as string))
                     throw new InvalidDataException("Radar archive failed its integrity check.");
                 ExtractRelease(archivePath, work.FullName, version);
             }
@@ -310,7 +312,7 @@ internal static class ReleaseUpdater
         digest = digest.Substring(7);
 
         var destination = Path.Combine(updates, archiveName);
-        if (!File.Exists(destination) || !MatchesDigest(destination, digest))
+        if (!File.Exists(destination) || !await MatchesDigestAsync(destination, digest, stop))
             await DownloadArchive(client, asset, tag, digest, destination, stop);
 
         // Startup only considers archives for which we recorded an approved digest.
@@ -319,14 +321,15 @@ internal static class ReleaseUpdater
         Logger.Info($"Radar {version} is ready for the next launch.");
     }
 
-    private static bool MatchesDigest(string archive, string digest)
+    private static async Task<bool> MatchesDigestAsync(string archive, string digest, CancellationToken stop)
     {
-        using var file = File.OpenRead(archive);
-        return MatchesDigest(file, digest);
+        await using var file = new FileStream(archive, FileMode.Open, FileAccess.Read, FileShare.Read,
+            ArchiveBufferSize, ArchiveOptions);
+        return MatchesDigest(await SHA256.HashDataAsync(file, stop), digest);
     }
 
-    private static bool MatchesDigest(Stream archive, string digest) =>
-        Convert.ToHexString(SHA256.HashData(archive)).Equals(digest, StringComparison.OrdinalIgnoreCase);
+    private static bool MatchesDigest(byte[] hash, string digest) =>
+        Convert.ToHexString(hash).Equals(digest, StringComparison.OrdinalIgnoreCase);
 
     private static async Task DownloadArchive(HttpClient client, JsonElement asset, string tag,
         string digest, string destination, CancellationToken stop)
@@ -340,16 +343,28 @@ internal static class ReleaseUpdater
             deadline.CancelAfter(TimeSpan.FromMinutes(15));
             using var download = await client.GetAsync(url, HttpCompletionOption.ResponseHeadersRead, deadline.Token);
             download.EnsureSuccessStatusCode();
-            using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.ReadWrite, FileShare.None))
+            var size = asset.GetProperty("size").GetInt64();
+            using var source = await download.Content.ReadAsStreamAsync(deadline.Token);
+            using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+            await using (var file = new FileStream(partial, FileMode.CreateNew, FileAccess.Write, FileShare.None,
+                ArchiveBufferSize, ArchiveOptions))
             {
-                await download.Content.CopyToAsync(file, deadline.Token);
-                file.Position = 0;
-                if (file.Length != asset.GetProperty("size").GetInt64() ||
-                    !Convert.ToHexString(await SHA256.HashDataAsync(file, deadline.Token))
-                        .Equals(digest, StringComparison.OrdinalIgnoreCase))
+                // Hash each chunk as it arrives so we don't reread the entire archive during gameplay.
+                // Startup still verifies the file on disk before extracting it.
+                var buffer = new byte[ArchiveBufferSize];
+                int read;
+                while ((read = await source.ReadAsync(buffer, deadline.Token)) != 0)
+                {
+                    if (file.Position + read > size)
+                        throw new InvalidDataException("Radar archive exceeds its advertised size.");
+                    hash.AppendData(buffer, 0, read);
+                    await file.WriteAsync(buffer.AsMemory(0, read), deadline.Token);
+                }
+                if (file.Position != size || !MatchesDigest(hash.GetHashAndReset(), digest))
                     throw new InvalidDataException("Radar archive failed its integrity check.");
             }
 
+            deadline.Token.ThrowIfCancellationRequested();
             File.Move(partial, destination, true);
         }
         finally { File.Delete(partial); }
